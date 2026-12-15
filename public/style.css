@@ -2551,8 +2551,8 @@ body::before {
     }
 }
 
-/* Menu column pinned to the left edge (reference layout);
-   chat stays centered within its own wider right area. */
+/* Menu column pinned to the right edge; chat wide on the left,
+   centered within its own area. (Superseded by the v4 block below.) */
 @media (min-width: 901px) {
     .mainmenu {
         justify-content: flex-start;
@@ -2565,5 +2565,33 @@ body::before {
     .buttoncase {
         justify-self: start;
         align-items: flex-start;
+    }
+}
+
+/* ============================================================
+   MENU LAYOUT v4 — mirrored: wide chat on the LEFT (centered in
+   its area), title + text menu on the RIGHT. Desktop only;
+   the mobile stack (logo/buttons/chat) is unchanged.
+   ============================================================ */
+@media (min-width: 901px) {
+    .mainmenu {
+        grid-template-columns: minmax(440px, 600px) minmax(280px, 340px);
+        grid-template-areas:
+            "chat logo"
+            "chat buttons";
+        justify-content: center;
+    }
+
+    #logo {
+        justify-self: start;
+    }
+
+    .buttoncase {
+        justify-self: start;
+        align-items: flex-start;
+    }
+
+    .textbox {
+        justify-self: center;
     }
 }
