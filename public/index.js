@@ -66,15 +66,17 @@ async function submitGuess(letter, tileNumber) {
     }
 }
 
-function focusNextInput(fromInput, selector) {
-    const allInputs = document.querySelectorAll(selector);
-    for (let i = 0; i < allInputs.length; i++) {
-        if (allInputs[i] === fromInput && i < allInputs.length - 1) {
-            const next = allInputs[i + 1];
-            if (next && !next.disabled && !next.value) {
-                next.focus();
-                break;
-            }
+function focusNextInput(fromInput, selector, scopeEl) {
+    const allInputs = [...(scopeEl || document).querySelectorAll(selector)];
+    const startIndex = allInputs.indexOf(fromInput);
+    if (startIndex === -1) return;
+    // Skip filled/disabled tiles (e.g. same-letter tiles solved via a hint)
+    // and wrap around, so focus always lands on the next playable box.
+    for (let step = 1; step < allInputs.length; step++) {
+        const next = allInputs[(startIndex + step) % allInputs.length];
+        if (next && !next.disabled && !next.value) {
+            next.focus();
+            return;
         }
     }
 }
@@ -212,7 +214,10 @@ function createBoxes() {
                     setTimeout(() => {
                         input.classList.remove('is-wrong');
                         input.value = '';
-                        if (!result.gameOver) input.disabled = false;
+                        if (!result.gameOver) {
+                            input.disabled = false;
+                            input.focus(); // disabling during the guess dropped focus
+                        }
                     }, 300);
                     if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '');
                 }
@@ -360,7 +365,7 @@ function createHintsForPhrase() {
                         fillAllBoxesWithNumber(number, value);
                         pressSound();
                         announce('Correct letter.');
-                        focusNextInput(input, '.hint-input');
+                        focusNextInput(input, '.hint-input', wordContainer);
                     } else {
                         wrongSound();
                         announce(result.gameOver ? 'Game over.' : `Wrong letter. ${result.hearts} ${result.hearts === 1 ? 'heart' : 'hearts'} remaining.`);
@@ -368,7 +373,10 @@ function createHintsForPhrase() {
                         setTimeout(() => {
                             input.classList.remove('is-wrong');
                             input.value = '';
-                            if (!result.gameOver) input.disabled = false;
+                            if (!result.gameOver) {
+                                input.disabled = false;
+                                input.focus();
+                            }
                         }, 300);
                         if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '');
                     }
@@ -557,6 +565,11 @@ function initializeSocket() {
                 // Also fill any other boxes sharing this tile number (e.g. hint boxes).
                 if (pending.dataset.number) fillAllBoxesWithNumber(pending.dataset.number, data.letter);
                 pressSound();
+                if (pending.classList.contains('hint-input')) {
+                    focusNextInput(pending, '.hint-input', pending.closest('.hintwords') || undefined);
+                } else {
+                    focusNextInput(pending, '.main-input');
+                }
             }
         } else if (pending) {
             announce('Wrong letter.');
@@ -564,7 +577,10 @@ function initializeSocket() {
             pending.value = '';
             pending.classList.add('is-wrong');
             wrongSound();
-            setTimeout(() => pending.classList.remove('is-wrong'), 300);
+            setTimeout(() => {
+                pending.classList.remove('is-wrong');
+                pending.focus();
+            }, 300);
         }
     });
 }
