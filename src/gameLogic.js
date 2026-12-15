@@ -34,9 +34,13 @@ function isLevelSolved(session) {
 
 // ==================== HELPER FUNCTIONS ====================
 
-function getPhraseForLevel(level) {
+// Shuffle-bag sampling: phrases already used in this run (excludePhrases)
+// are skipped until the difficulty pool is exhausted, then the bag refills.
+function getPhraseForLevel(level, excludePhrases = []) {
     const difficulty = level <= 3 ? 'easy' : level <= 6 ? 'medium' : 'hard';
-    const available = GAME_PHRASES.filter(p => p.difficulty === difficulty);
+    const pool = GAME_PHRASES.filter(p => p.difficulty === difficulty);
+    const fresh = pool.filter(p => !excludePhrases.includes(p.phrase));
+    const available = fresh.length > 0 ? fresh : pool;
     return available[Math.floor(Math.random() * available.length)];
 }
 

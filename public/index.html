@@ -30,8 +30,10 @@
         <h1>Register</h1>
         <input type="text" class="login-input" placeholder="Username" name="username" required autocomplete="off">
         <div id="usernameError" class="error"></div>
-        <input type="password" class="login-input" placeholder="Password" name="password" required autocomplete="off">
+        <input type="password" class="login-input" id="registerPassword" placeholder="Password (10+ characters)" name="password" required autocomplete="new-password">
         <div id="passwordError" class="error"></div>
+        <div class="strength-track" aria-hidden="true"><div id="strengthFill" class="strength-fill strength-0"></div></div>
+        <div id="passwordStrength" class="strength-text" aria-live="polite"></div>
         <br>
         <button type="submit" class="login-buttons" id="register">Register</button>
         <h1 id="registertext">Already have an account?</h1>
@@ -78,6 +80,7 @@
         <div class="factcontainer">
             <div id="textbg">
                 <h1 id="leveltext">Level: 1</h1>
+                <div id="gameStatus" class="sr-only" role="status" aria-live="polite"></div>
                 <div class="heartcont">
                     <img src="images/heart.gif" alt="heart" class="heart">
                     <img src="images/heart.gif" alt="heart" class="heart">

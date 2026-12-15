@@ -32,7 +32,15 @@ function start(portOverride) {
 
     app.use(helmet());
     app.use(express.json());
-    app.use(express.static(path.join(__dirname, '..', 'public')));
+    // Cache static assets (images/sounds/fonts) for a day; HTML stays fresh.
+    app.use(
+        express.static(path.join(__dirname, '..', 'public'), {
+            maxAge: '1d',
+            setHeaders(res, filePath) {
+                if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+            },
+        })
+    );
 
     // Rate limiting
     app.use(

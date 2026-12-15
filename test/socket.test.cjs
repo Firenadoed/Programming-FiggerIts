@@ -46,8 +46,8 @@ function httpPost(path, body) {
 }
 
 async function makeToken(username) {
-    await httpPost('/register', { username, password: 'pass123' });
-    const res = await httpPost('/login', { username, password: 'pass123' });
+    await httpPost('/register', { username, password: 'password123' });
+    const res = await httpPost('/login', { username, password: 'password123' });
     assert.equal(res.status, 200);
     return res.body.token;
 }

@@ -67,16 +67,35 @@ function get(path, headers) {
     return request('GET', path, undefined, headers);
 }
 
+test('register rejects passwords shorter than 10 characters', async () => {
+    const res = await post('/register', { username: 'shortpwuser', password: 'short1' });
+    assert.equal(res.status, 400);
+    const body = await res.json();
+    assert.match(body.error, /at least 10 characters/);
+});
+
+test('register rejects duplicate usernames', async () => {
+    let res = await post('/register', { username: 'dupuser1', password: 'password123' });
+    assert.equal(res.status, 201);
+    res = await post('/register', { username: 'dupuser1', password: 'password123' });
+    assert.equal(res.status, 400);
+});
+
+test('login for a nonexistent user still returns 401 (dummy-hash path)', async () => {
+    const res = await post('/login', { username: 'nosuchuser99', password: 'password123' });
+    assert.equal(res.status, 401);
+});
+
 test('register rejects usernames containing markup', async () => {
-    const res = await post('/register', { username: '<script>x</script>', password: 'pass123' });
+    const res = await post('/register', { username: '<script>x</script>', password: 'password123' });
     assert.equal(res.status, 400);
 });
 
 test('register + login issues a token with a persisted playerId', async () => {
-    let res = await post('/register', { username: 'testuser1', password: 'pass123' });
+    let res = await post('/register', { username: 'testuser1', password: 'password123' });
     assert.equal(res.status, 201);
 
-    res = await post('/login', { username: 'testuser1', password: 'pass123' });
+    res = await post('/login', { username: 'testuser1', password: 'password123' });
     assert.equal(res.status, 200);
     const login = await res.json();
     assert.ok(login.token);
@@ -163,7 +182,7 @@ test('messages endpoint requires authentication', async () => {
 });
 
 test('login sets an httpOnly cookie that authenticates requests; logout clears it', async () => {
-    const loginRes = await post('/login', { username: 'testuser1', password: 'pass123' });
+    const loginRes = await post('/login', { username: 'testuser1', password: 'password123' });
     assert.equal(loginRes.status, 200);
     const setCookie = loginRes.headers['set-cookie'];
     assert.ok(Array.isArray(setCookie) && setCookie.some(c => c.startsWith('authToken=') && c.includes('HttpOnly')),

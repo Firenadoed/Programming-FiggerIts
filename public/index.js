@@ -35,6 +35,14 @@ var positionNumbers = []; // per-position tile numbers from the server; the phra
 var currentHints = [];
 var pendingGuessInput = null; // multiplayer input awaiting a guess_result
 
+// Announce game events to screen readers via the aria-live status region.
+function announce(message) {
+    const el = document.getElementById('gameStatus');
+    if (!el) return;
+    el.textContent = '';
+    setTimeout(() => { el.textContent = message; }, 50);
+}
+
 // Server-authoritative guessing: the server checks the letter and owns hearts/score.
 async function submitGuess(letter) {
     if (isMultiplayer) {
@@ -167,6 +175,7 @@ function createBoxes() {
             input.id = 'letter' + letterindex;
             input.dataset.position = i;
             input.dataset.number = tileNumber;
+            input.setAttribute('aria-label', `Position ${i + 1}, tile ${tileNumber}`);
             input.className = 'main-input';
             input.autocomplete = "off";
             
@@ -207,9 +216,11 @@ function createBoxes() {
                     input.value = value;
                     fillAllBoxesWithNumber(number, value);
                     pressSound();
+                    announce('Correct letter.');
                     focusNextInput(input, '.main-input');
                 } else {
                     wrongSound();
+                    announce(result.gameOver ? 'Game over.' : `Wrong letter. ${result.hearts} ${result.hearts === 1 ? 'heart' : 'hearts'} remaining.`);
                     input.style.borderColor = 'red';
                     input.style.backgroundColor = 'rgba(255,0,0,0.3)';
                     setTimeout(() => {
@@ -323,6 +334,7 @@ function createHintsForPhrase() {
                 box.className = 'hint-input';
                 box.autocomplete = "off";
                 box.dataset.number = tileNumber;
+                box.setAttribute('aria-label', `Hint letter ${i + 1}, tile ${tileNumber}`);
                 
                 box.addEventListener('click', function(e) {
                     const number = this.dataset.number;
@@ -362,9 +374,11 @@ function createHintsForPhrase() {
                         input.disabled = true;
                         fillAllBoxesWithNumber(number, value);
                         pressSound();
+                        announce('Correct letter.');
                         focusNextInput(input, '.hint-input');
                     } else {
                         wrongSound();
+                        announce(result.gameOver ? 'Game over.' : `Wrong letter. ${result.hearts} ${result.hearts === 1 ? 'heart' : 'hearts'} remaining.`);
                         input.style.borderColor = 'red';
                         input.style.backgroundColor = 'rgba(255,0,0,0.3)';
                         setTimeout(() => {
@@ -553,6 +567,7 @@ function initializeSocket() {
             if (data.letter && data.positions) {
                 data.positions.forEach(pos => fillLetter(pos, data.letter));
             }
+            announce('Correct letter.');
             if (pending && data.letter) {
                 pending.value = data.letter;
                 pending.disabled = true;
@@ -561,6 +576,7 @@ function initializeSocket() {
                 pressSound();
             }
         } else if (pending) {
+            announce('Wrong letter.');
             pending.disabled = false;
             pending.value = '';
             pending.style.borderColor = 'red';
@@ -589,6 +605,31 @@ function showlogin() {
     registerform.reset();
     document.getElementById('usernameError').textContent = '';
     document.getElementById('passwordError').textContent = '';
+}
+
+// Password strength meter (mirrors the server's 10+ character rule).
+function updatePasswordStrength(value) {
+    const fill = document.getElementById('strengthFill');
+    const text = document.getElementById('passwordStrength');
+    if (!fill || !text) return;
+
+    let score = 0;
+    if (value.length >= 10) score++;
+    if (value.length >= 14) score++;
+    if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
+    if (/\d/.test(value) && /[^A-Za-z0-9]/.test(value)) score++;
+    if (/password|1234|qwerty|letmein/i.test(value)) score = Math.max(0, score - 1);
+    score = Math.min(4, score);
+
+    fill.className = 'strength-fill strength-' + score;
+    text.textContent = value
+        ? 'Password strength: ' + ['Very weak', 'Weak', 'Fair', 'Good', 'Strong'][score]
+        : '';
+}
+
+const registerPasswordInput = document.getElementById('registerPassword');
+if (registerPasswordInput) {
+    registerPasswordInput.addEventListener('input', e => updatePasswordStrength(e.target.value));
 }
 
 document.getElementById('registerform').addEventListener('submit', async (e) => {
@@ -738,6 +779,7 @@ function showLevelComplete(nextLevel, score, explanation) {
     const explanationbox = document.querySelector('.explanationbox');
     if (SuccessPhrase) SuccessPhrase.textContent = 'Level ' + (nextLevel - 1) + ' Complete! 🎉';
     if (explanationbox) explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Score: ' + score + ' | Ready for Level ' + nextLevel;
+    announce(`Level ${nextLevel - 1} complete. Score ${score}. Ready for level ${nextLevel}.`);
     successSound();
 }
 
@@ -753,6 +795,7 @@ function showGameComplete(score, time, explanation) {
     const explanationbox = document.querySelector('.explanationbox');
     SuccessPhrase.textContent = '🎉 YOU WIN! 🎉';
     explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Time: ' + time + ' | Score: ' + score + ' | You completed all 10 levels!';
+    announce(`You win! Completed all 10 levels in ${time} with score ${score}.`);
     stopTimer();
     playCompleteAudio();
 }
@@ -763,6 +806,7 @@ function showGameOver(phrase, explanation) {
     document.querySelector('.gamecontainers').style.display = 'none';
     const gameOverPhrase = document.getElementById('gameOverPhrase');
     if (gameOverPhrase) gameOverPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '');
+    announce('Game over. The phrase was: ' + phrase);
     stopTimer();
     gameoversound();
     bgmusic.pause();

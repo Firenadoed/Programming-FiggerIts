@@ -8,6 +8,11 @@ const { User, GameSession, Message } = require('./models');
 const { getPhraseForLevel, getPositionNumbers, getSpacePositions, formatTime, timeToSeconds, isLevelSolved, generateSessionId } = require('./gameLogic');
 const { getHintsForPhrase, formatHintsForClient, getHintStatus } = require('./hints');
 
+// Precomputed bcrypt hash of a random throwaway password. Login compares
+// against this when the username doesn't exist, so response timing doesn't
+// reveal whether an account exists.
+const DUMMY_PASSWORD_HASH = '$2b$10$IPDRjZ7GmPeLi4THw5N1zO2f4FHrKkin7FTGr4lLFpMO/k14eQF02';
+
 function registerRoutes(app) {
     // ==================== AUTHENTICATION ROUTES ====================
 
@@ -19,8 +24,11 @@ function registerRoutes(app) {
                 return res.status(400).json({ error: 'Username and password required' });
             }
         
-            if (username.length < 3 || password.length < 3) {
-                return res.status(400).json({ error: 'Username and password must be at least 3 characters' });
+            if (username.length < 3) {
+                return res.status(400).json({ error: 'Username must be at least 3 characters' });
+            }
+            if (password.length < 10) {
+                return res.status(400).json({ error: 'Password must be at least 10 characters' });
             }
 
             // Letters/digits/_/./- only — blocks markup injection via usernames
@@ -49,6 +57,11 @@ function registerRoutes(app) {
         
             res.status(201).json({ message: 'Registration successful' });
         } catch (error) {
+            // Race: another request registered the same username between the
+            // existence check and save() — the unique index rejects with 11000.
+            if (error && error.code === 11000) {
+                return res.status(400).json({ error: 'Username already exists' });
+            }
             logger.error('Registration error:', error);
             res.status(500).json({ error: 'Server error' });
         }
@@ -63,12 +76,11 @@ function registerRoutes(app) {
             }
         
             const user = await User.findOne({ username });
-            if (!user) {
-                return res.status(401).json({ error: 'Invalid username or password' });
-            }
-        
-            const validPassword = await bcrypt.compare(password, user.password);
-            if (!validPassword) {
+
+            // Always run a bcrypt compare (against a dummy hash when the user
+            // doesn't exist) so timing doesn't reveal account existence.
+            const validPassword = await bcrypt.compare(password, user ? user.password : DUMMY_PASSWORD_HASH);
+            if (!user || !validPassword) {
                 return res.status(401).json({ error: 'Invalid username or password' });
             }
         
@@ -141,6 +153,7 @@ function registerRoutes(app) {
                 currentPhrase: phraseData.phrase,
                 currentExplanation: phraseData.explanation,
                 guessedLetters: [],
+                usedPhrases: [phraseData.phrase],
                 startTime: new Date(),
                 lastActivity: new Date(),
                 score: 0
@@ -328,14 +341,16 @@ function registerRoutes(app) {
                 });
             }
         
-            // Get next phrase
-            const nextPhrase = getPhraseForLevel(nextLevel);
-        
+            // Get next phrase (shuffle-bag: don't repeat phrases used this run)
+            const usedPhrases = session.usedPhrases || [];
+            const nextPhrase = getPhraseForLevel(nextLevel, usedPhrases);
+
             // Update session with new level data
             session.level = nextLevel;
             session.currentPhrase = nextPhrase.phrase;
             session.currentExplanation = nextPhrase.explanation;
             session.guessedLetters = [];
+            session.usedPhrases = [...usedPhrases, nextPhrase.phrase];
             session.lastActivity = new Date();
             await session.save();
         

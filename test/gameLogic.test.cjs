@@ -56,6 +56,18 @@ test('getPhraseForLevel picks phrases from the level difficulty band', () => {
     }
 });
 
+test('getPhraseForLevel shuffle-bag skips already-used phrases', () => {
+    const first = getPhraseForLevel(1);
+    for (let i = 0; i < 50; i++) {
+        assert.notEqual(getPhraseForLevel(1, [first.phrase]).phrase, first.phrase);
+    }
+    // Pool exhausted -> bag refills from the full pool instead of failing.
+    const { GAME_PHRASES } = require('../src/phrases');
+    const allEasy = GAME_PHRASES.filter(p => p.difficulty === 'easy').map(p => p.phrase);
+    const refilled = getPhraseForLevel(1, allEasy);
+    assert.ok(allEasy.includes(refilled.phrase));
+});
+
 test('formatHintsForClient never includes the hint word', () => {
     const phrase = 'CODE';
     const hints = [{ word: 'CODE', explanation: 'Instructions for a computer' }];
