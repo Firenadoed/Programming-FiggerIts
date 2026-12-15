@@ -2846,3 +2846,19 @@ body::before {
 @media (max-width: 900px) {
     .menu-decor { display: none; }
 }
+
+/* --- Ambient A-Z letter rain (canvas in index.js, behind UI) --- */
+.letter-rain {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.fullcontainer,
+.container {
+    position: relative;
+    z-index: 1;
+}

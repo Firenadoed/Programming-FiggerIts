@@ -1227,6 +1227,82 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
 });
 
+// ==================== LETTER RAIN BACKGROUND ====================
+// Subtle A-Z letters drifting down behind the UI (canvas layer in style.css).
+// Honors prefers-reduced-motion: never starts while the system requests
+// reduced motion, and stops/starts live if that setting changes.
+function initLetterRain() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'letter-rain';
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const randomLetter = () => LETTERS[Math.floor(Math.random() * LETTERS.length)];
+    let columns = [];
+    let rafId = null;
+    let lastTs = 0;
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = Math.max(10, Math.floor(window.innerWidth / 36));
+        columns = Array.from({ length: count }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            speed: 0.8 + Math.random() * 1.8,
+            size: 13 + Math.random() * 9,
+            alpha: 0.18 + Math.random() * 0.45,
+        }));
+    }
+
+    function step(ts) {
+        rafId = requestAnimationFrame(step);
+        if (ts - lastTs < 50) return; // ~20fps is plenty for drifting letters
+        lastTs = ts;
+        // Fade previous frame instead of clearing, leaving short trails.
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
+        for (const col of columns) {
+            ctx.font = `${col.size}px Arial, sans-serif`;
+            ctx.fillStyle = `rgba(255, 255, 255, ${col.alpha})`;
+            ctx.fillText(randomLetter(), col.x, col.y);
+            col.y += col.speed * 2;
+            if (col.y > canvas.height + 24) {
+                col.y = -24;
+                col.x = Math.random() * canvas.width;
+            }
+        }
+    }
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function start() {
+        if (rafId || motionQuery.matches) return;
+        rafId = requestAnimationFrame(step);
+    }
+    function stop() {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    resize();
+    document.body.prepend(canvas);
+    window.addEventListener('resize', () => {
+        resize();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    });
+    if (motionQuery.addEventListener) {
+        motionQuery.addEventListener('change', e => (e.matches ? stop() : start()));
+    }
+    start();
+}
+
+initLetterRain();
+
 // ==================== ACTION BINDINGS (replaces inline onclick handlers) ====================
 // Inline event handlers are blocked by the Content Security Policy
 // (script-src-attr 'none'), so buttons declare data-action and are bound here.
