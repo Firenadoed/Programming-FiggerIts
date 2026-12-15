@@ -2484,7 +2484,9 @@ body::before {
    ============================================================ */
 
 .mainmenu {
-    grid-template-columns: minmax(280px, 340px) minmax(440px, 600px);
+    /* Chat column takes all remaining space; the chat box centers inside
+       it, so pinning the menu left doesn't drag the chat along. */
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
     grid-template-areas:
         "logo chat"
         "buttons chat";
