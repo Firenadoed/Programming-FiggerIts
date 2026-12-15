@@ -87,11 +87,19 @@ function focusNextInput(fromInput, selector) {
 
 // ==================== FILL FUNCTIONS ====================
 
+const TILE_INPUT_SELECTOR = '.main-input, .hint-input';
+
+// Idle background differs slightly between main and hint tiles.
+function idleBackground(input) {
+    return input.classList.contains('hint-input') ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.1)';
+}
+
+function eachTileInput(fn) {
+    document.querySelectorAll(TILE_INPUT_SELECTOR).forEach(fn);
+}
+
 function fillAllBoxesWithNumber(number, letter) {
-    console.log('🔍 Filling all boxes with number:', number, 'letter:', letter);
-    
-    const mainInputs = document.querySelectorAll('.main-input');
-    mainInputs.forEach(input => {
+    eachTileInput(input => {
         if (input.dataset.number === number && !input.disabled) {
             input.value = letter;
             input.style.backgroundColor = '#3a9a46';
@@ -99,37 +107,16 @@ function fillAllBoxesWithNumber(number, letter) {
             input.disabled = true;
         }
     });
-    
-    const hintInputs = document.querySelectorAll('.hint-input');
-    hintInputs.forEach(input => {
-        if (input.dataset.number === number && !input.disabled) {
-            input.value = letter;
-            input.style.backgroundColor = '#3a9a46';
-            input.style.borderColor = '#4CAF50';
-            input.disabled = true;
-        }
-    });
-    
+
     checkPhraseCompleteFromHints();
 }
 
 function clearAllBoxesWithNumber(number) {
-    const mainInputs = document.querySelectorAll('.main-input');
-    mainInputs.forEach(input => {
+    eachTileInput(input => {
         if (input.dataset.number === number) {
             input.value = '';
             input.disabled = false;
-            input.style.backgroundColor = 'rgba(255,255,255,0.1)';
-            input.style.borderColor = '#666';
-        }
-    });
-    
-    const hintInputs = document.querySelectorAll('.hint-input');
-    hintInputs.forEach(input => {
-        if (input.dataset.number === number) {
-            input.value = '';
-            input.disabled = false;
-            input.style.backgroundColor = 'rgba(255,255,255,0.05)';
+            input.style.backgroundColor = idleBackground(input);
             input.style.borderColor = '#666';
         }
     });
@@ -138,17 +125,7 @@ function clearAllBoxesWithNumber(number) {
 // ==================== HIGHLIGHT FUNCTIONS ====================
 
 function highlightMatchingBoxes(number) {
-    const mainInputs = document.querySelectorAll('.main-input');
-    mainInputs.forEach(input => {
-        if (input.dataset.number === number) {
-            input.style.borderColor = '#4CAF50';
-            input.style.boxShadow = '0 0 15px rgba(76, 175, 80, 0.5)';
-            input.style.backgroundColor = 'rgba(76, 175, 80, 0.2)';
-        }
-    });
-    
-    const hintInputs = document.querySelectorAll('.hint-input');
-    hintInputs.forEach(input => {
+    eachTileInput(input => {
         if (input.dataset.number === number) {
             input.style.borderColor = '#4CAF50';
             input.style.boxShadow = '0 0 15px rgba(76, 175, 80, 0.5)';
@@ -158,28 +135,13 @@ function highlightMatchingBoxes(number) {
 }
 
 function clearHighlights() {
-    const mainInputs = document.querySelectorAll('.main-input');
-    mainInputs.forEach(input => {
+    eachTileInput(input => {
+        input.style.boxShadow = 'none';
         if (!input.disabled) {
             input.style.borderColor = '#666';
-            input.style.boxShadow = 'none';
-            input.style.backgroundColor = 'rgba(255,255,255,0.1)';
+            input.style.backgroundColor = idleBackground(input);
         } else {
             input.style.borderColor = '#4CAF50';
-            input.style.boxShadow = 'none';
-            input.style.backgroundColor = '#3a9a46';
-        }
-    });
-    
-    const hintInputs = document.querySelectorAll('.hint-input');
-    hintInputs.forEach(input => {
-        if (!input.disabled) {
-            input.style.borderColor = '#666';
-            input.style.boxShadow = 'none';
-            input.style.backgroundColor = 'rgba(255,255,255,0.05)';
-        } else {
-            input.style.borderColor = '#4CAF50';
-            input.style.boxShadow = 'none';
             input.style.backgroundColor = '#3a9a46';
         }
     });
@@ -191,14 +153,6 @@ function createBoxes() {
     let letterindex = 0;
     const containerofinputs = document.createElement('div');
     containerofinputs.classList.add('containerofinputs');
-    containerofinputs.style.cssText = `
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 4px;
-        padding: 10px;
-    `;
 
     containerofinputs.addEventListener('click', function(e) {
         if (e.target === this) clearHighlights();
@@ -207,20 +161,20 @@ function createBoxes() {
     for (let i = 0; i < positionNumbers.length; i++) {
         if (!positionNumbers[i]) {
             const spaceDiv = document.createElement('div');
-            spaceDiv.style.cssText = `width: 20px; height: 55px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;`;
+            spaceDiv.className = 'tile-space';
             const spaceInput = document.createElement('input');
             spaceInput.type = "text";
             spaceInput.maxLength = 1;
             spaceInput.disabled = true;
             spaceInput.value = ' ';
-            spaceInput.style.cssText = `width: 100%; height: 40px; border: none; background: transparent; color: white; font-size: 20px; text-align: center;`;
+            spaceInput.className = 'tile-space-input';
             spaceDiv.appendChild(spaceInput);
             containerofinputs.appendChild(spaceDiv);
         } else {
             const tileNumber = positionNumbers[i];
 
             const inputcont = document.createElement('div');
-            inputcont.style.cssText = `display: flex; flex-direction: column; align-items: center; gap: 2px; width: 45px; cursor: pointer;`;
+            inputcont.className = 'tile-input-wrap';
 
             const input = document.createElement('input');
             input.type = "text";
@@ -229,22 +183,6 @@ function createBoxes() {
             input.dataset.position = i;
             input.dataset.number = tileNumber;
             input.className = 'main-input';
-            input.style.cssText = `
-                text-transform: uppercase;
-                display: block;
-                width: 40px;
-                height: 40px;
-                text-align: center;
-                font-size: 22px;
-                font-weight: bold;
-                background: rgba(255,255,255,0.1);
-                color: white;
-                border: 2px solid #666;
-                border-radius: 4px;
-                transition: all 0.3s ease;
-                caret-color: white;
-                cursor: pointer;
-            `;
             input.autocomplete = "off";
             
             input.addEventListener('click', function(e) {
@@ -321,7 +259,7 @@ function createBoxes() {
             inputcont.appendChild(input);
 
             const number = document.createElement('span');
-            number.style.cssText = `font-size: 14px; color: #4CAF50; font-weight: bold; text-align: center; height: 20px; line-height: 20px; font-family: monospace;`;
+            number.className = 'tile-number';
             number.textContent = tileNumber;
             inputcont.appendChild(number);
 
@@ -344,7 +282,10 @@ function createHintsForPhrase() {
     if (!hintcont) return;
     hintcont.innerHTML = '';
     if (!currentHints || currentHints.length === 0) {
-        hintcont.innerHTML = '<p style="color: white; text-align: center; padding: 20px;">No hints available</p>';
+        const p = document.createElement('p');
+        p.className = 'no-hints';
+        p.textContent = 'No hints available';
+        hintcont.appendChild(p);
         return;
     }
 
@@ -353,7 +294,7 @@ function createHintsForPhrase() {
     
     const title = document.createElement('h3');
     title.textContent = '💡 Solve the Hints';
-    title.style.cssText = `color: #4CAF50; text-align: center; font-size: 20px; margin-bottom: 15px; font-family: Arial, sans-serif;`;
+    title.className = 'hint-title';
     hintcont.appendChild(title);
     
     data.hints.forEach((hint) => {
@@ -363,16 +304,7 @@ function createHintsForPhrase() {
         const explanation = hint.explanation;
         
         const wordContainer = document.createElement('div');
-        wordContainer.className = 'hintwords';
-        wordContainer.style.cssText = `
-            border: 1px solid rgba(255,255,255,0.15);
-            padding: 12px;
-            margin: 10px 0;
-            background: rgba(0,0,0,0.4);
-            border-radius: 8px;
-            color: white;
-            cursor: default;
-        `;
+        wordContainer.className = 'hintwords hint-card';
         hintcont.appendChild(wordContainer);
         
         wordContainer.addEventListener('click', function(e) {
@@ -384,22 +316,22 @@ function createHintsForPhrase() {
         const explanationSpan = document.createElement('div');
         explanationSpan.className = 'hint-explanation';
         explanationSpan.textContent = `📖 ${explanation}`;
-        explanationSpan.style.cssText = `font-size: 16px; color: #ddd; margin-bottom: 8px; font-style: italic;`;
+        // styling via .hint-explanation class (existing CSS)
         wordContainer.appendChild(explanationSpan);
         
         const wordDisplay = document.createElement('div');
         wordDisplay.className = 'hint-word-display';
-        wordDisplay.style.cssText = `display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; padding: 5px 0;`;
+        // styling via .hint-word-display class
         
         for (let i = 0; i < wordLength; i++) {
             const tileNumber = letterNumbers[i] || 0;
             if (!tileNumber) {
                 const spaceSpan = document.createElement('span');
-                spaceSpan.style.cssText = `width: 15px; height: 30px; display: inline-block;`;
+                spaceSpan.className = 'hint-space';
                 wordDisplay.appendChild(spaceSpan);
             } else {
                 const letterBox = document.createElement('div');
-                letterBox.style.cssText = `display: flex; flex-direction: column; align-items: center; gap: 2px; width: 32px; cursor: pointer;`;
+                letterBox.className = 'hint-letterbox';
                 
                 const box = document.createElement('input');
                 box.type = "text";
@@ -408,21 +340,6 @@ function createHintsForPhrase() {
                 box.className = 'hint-input';
                 box.autocomplete = "off";
                 box.dataset.number = tileNumber;
-                box.style.cssText = `
-                    width: 32px;
-                    height: 32px;
-                    text-align: center;
-                    font-size: 18px;
-                    font-weight: bold;
-                    background: rgba(255,255,255,0.05);
-                    color: white;
-                    border: 2px solid #666;
-                    border-radius: 4px;
-                    text-transform: uppercase;
-                    transition: all 0.3s ease;
-                    caret-color: white;
-                    cursor: pointer;
-                `;
                 
                 box.addEventListener('click', function(e) {
                     const number = this.dataset.number;
@@ -497,7 +414,7 @@ function createHintsForPhrase() {
                 
                 const numberSpan = document.createElement('span');
                 numberSpan.className = 'hint-number';
-                numberSpan.style.cssText = `font-size: 12px; color: #4CAF50; font-weight: bold; text-align: center; font-family: monospace; cursor: pointer;`;
+                // styling via .hint-number class (set above as className)
                 numberSpan.textContent = tileNumber || '?';
                 letterBox.appendChild(numberSpan);
                 

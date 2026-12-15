@@ -1,0 +1,430 @@
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const crypto = require('node:crypto');
+const logger = require('./logger');
+const { JWT_SECRET } = require('./config');
+const { verifyToken } = require('./auth');
+const { User, GameSession, Message } = require('./models');
+const { getPhraseForLevel, getPositionNumbers, getSpacePositions, formatTime, timeToSeconds, isLevelSolved, generateSessionId } = require('./gameLogic');
+const { getHintsForPhrase, formatHintsForClient, getHintStatus } = require('./hints');
+
+function registerRoutes(app) {
+    // ==================== AUTHENTICATION ROUTES ====================
+
+    app.post('/register', async (req, res) => {
+        try {
+            const { username, password } = req.body;
+        
+            if (!username || !password) {
+                return res.status(400).json({ error: 'Username and password required' });
+            }
+        
+            if (username.length < 3 || password.length < 3) {
+                return res.status(400).json({ error: 'Username and password must be at least 3 characters' });
+            }
+
+            // Letters/digits/_/./- only — blocks markup injection via usernames
+            // (the leaderboard renders usernames) and keeps names predictable.
+            if (!/^[A-Za-z0-9_.-]{3,20}$/.test(username)) {
+                return res.status(400).json({ error: 'Username must be 3-20 characters: letters, digits, underscore, dot or hyphen' });
+            }
+            if (password.length > 72) {
+                return res.status(400).json({ error: 'Password is too long (max 72 characters)' });
+            }
+        
+            const existingUser = await User.findOne({ username });
+            if (existingUser) {
+                return res.status(400).json({ error: 'Username already exists' });
+            }
+        
+            const hashedPassword = await bcrypt.hash(password, 10);
+        
+            const user = new User({
+                username,
+                password: hashedPassword,
+                playerId: crypto.randomInt(10000, 99999)
+            });
+        
+            await user.save();
+        
+            res.status(201).json({ message: 'Registration successful' });
+        } catch (error) {
+            logger.error('Registration error:', error);
+            res.status(500).json({ error: 'Server error' });
+        }
+    });
+
+    app.post('/login', async (req, res) => {
+        try {
+            const { username, password } = req.body;
+        
+            if (!username || !password) {
+                return res.status(400).json({ error: 'Username and password required' });
+            }
+        
+            const user = await User.findOne({ username });
+            if (!user) {
+                return res.status(401).json({ error: 'Invalid username or password' });
+            }
+        
+            const validPassword = await bcrypt.compare(password, user.password);
+            if (!validPassword) {
+                return res.status(401).json({ error: 'Invalid username or password' });
+            }
+        
+            const token = jwt.sign(
+                { 
+                    username: user.username,
+                    userId: user._id,
+                    playerId: user.playerId
+                },
+                JWT_SECRET,
+                { expiresIn: '24h' }
+            );
+        
+            res.json({
+                success: true,
+                token: token,
+                username: user.username,
+                playerId: user.playerId
+            });
+        } catch (error) {
+            logger.error('Login error:', error);
+            res.status(500).json({ error: 'Server error' });
+        }
+    });
+
+    // ==================== AUTH VALIDATION ROUTE ====================
+
+    app.get('/api/auth/validate', verifyToken, (req, res) => {
+        res.json({
+            valid: true,
+            username: req.user.username,
+            userId: req.user.userId,
+            playerId: req.user.playerId
+        });
+    });
+
+    // ==================== GAME ROUTES ====================
+
+    app.post('/api/game/start', verifyToken, async (req, res) => {
+        try {
+            const username = req.user.username;
+            const user = await User.findOne({ username });
+            if (!user) {
+                return res.status(401).json({ error: 'User not found' });
+            }
+        
+            const phraseData = getPhraseForLevel(1);
+        
+            const sessionId = generateSessionId();
+            const session = new GameSession({
+                sessionId,
+                username,
+                level: 1,
+                hearts: 5,
+                currentPhrase: phraseData.phrase,
+                currentExplanation: phraseData.explanation,
+                guessedLetters: [],
+                startTime: new Date(),
+                lastActivity: new Date(),
+                score: 0
+            });
+        
+            await session.save();
+        
+            // Get hints for the phrase
+            const hints = getHintsForPhrase(phraseData.phrase, 10);
+        
+            // NOTE: the phrase and its explanation are deliberately NOT sent.
+            // The client only gets tile numbers; all letter validation happens
+            // server-side via POST /api/game/guess.
+            res.json({
+                sessionId,
+                level: 1,
+                hearts: 5,
+                phraseLength: phraseData.phrase.length,
+                spaces: getSpacePositions(phraseData.phrase),
+                positionNumbers: getPositionNumbers(phraseData.phrase),
+                totalLevels: 10,
+                hints: formatHintsForClient(phraseData.phrase, hints)
+            });
+        } catch (error) {
+            logger.error('Error starting game:', error);
+            res.status(500).json({ error: 'Failed to start game' });
+        }
+    });
+
+    app.post('/api/game/guess', verifyToken, async (req, res) => {
+        try {
+            const { sessionId, letter } = req.body;
+            const username = req.user.username;
+        
+            if (!sessionId || !letter) {
+                return res.status(400).json({ error: 'Missing required fields' });
+            }
+        
+            const session = await GameSession.findOne({ sessionId, username });
+            if (!session) {
+                return res.status(404).json({ error: 'Session not found' });
+            }
+        
+            if (session.completed) {
+                return res.status(400).json({ error: 'Game already completed' });
+            }
+        
+            if (Date.now() - session.lastActivity > 15 * 60 * 1000) {
+                await GameSession.deleteOne({ sessionId });
+                return res.status(401).json({ error: 'Session expired' });
+            }
+        
+            const normalizedLetter = String(letter).toUpperCase();
+            if (!/^[A-Z]$/.test(normalizedLetter)) {
+                return res.status(400).json({ error: 'Letter must be a single A-Z character' });
+            }
+            const phrase = session.currentPhrase;
+
+            if (session.guessedLetters.includes(normalizedLetter)) {
+                return res.json({
+                    correct: phrase.toUpperCase().includes(normalizedLetter),
+                    alreadyGuessed: true,
+                    hearts: session.hearts,
+                    score: session.score,
+                    gameOver: false,
+                    positions: [],
+                    message: 'Already guessed this letter'
+                });
+            }
+        
+            const positions = [];
+            for (let i = 0; i < phrase.length; i++) {
+                if (phrase[i].toUpperCase() === normalizedLetter) {
+                    positions.push(i);
+                }
+            }
+        
+            if (positions.length === 0) {
+                // Record wrong guesses too, so they can't be spammed to drain hearts repeatedly.
+                session.guessedLetters.push(normalizedLetter);
+                session.hearts--;
+                session.lastActivity = new Date();
+                await session.save();
+            
+                if (session.hearts === 0) {
+                    await GameSession.deleteOne({ sessionId });
+                    return res.json({
+                        correct: false,
+                        gameOver: true,
+                        hearts: 0,
+                        phrase: phrase,
+                        explanation: session.currentExplanation
+                    });
+                }
+            
+                return res.json({
+                    correct: false,
+                    hearts: session.hearts,
+                    gameOver: false,
+                    positions: []
+                });
+            }
+        
+            session.guessedLetters.push(normalizedLetter);
+            session.score += 10 * positions.length;
+            session.lastActivity = new Date();
+            await session.save();
+        
+            return res.json({
+                correct: true,
+                hearts: session.hearts,
+                gameOver: false,
+                positions: positions,
+                score: session.score,
+                levelComplete: isLevelSolved(session)
+            });
+        
+        } catch (error) {
+            logger.error('Error processing guess:', error);
+            res.status(500).json({ error: 'Failed to process guess' });
+        }
+    });
+
+    // ==================== COMPLETE LEVEL ROUTE ====================
+
+    app.post('/api/game/complete', verifyToken, async (req, res) => {
+        try {
+            const { sessionId } = req.body;
+            const username = req.user.username;
+        
+            if (!sessionId) {
+                return res.status(400).json({ error: 'Missing session ID' });
+            }
+        
+            const session = await GameSession.findOne({ sessionId, username });
+            if (!session) {
+                return res.status(404).json({ error: 'Session not found' });
+            }
+        
+            if (session.completed) {
+                return res.status(400).json({ error: 'Game already completed' });
+            }
+
+            // Verify the level was actually solved before advancing/awarding.
+            // Without this, calling /complete repeatedly farmed levels and MMR.
+            if (!isLevelSolved(session)) {
+                return res.status(400).json({ error: 'Level is not complete yet' });
+            }
+            const completedExplanation = session.currentExplanation;
+
+            const nextLevel = session.level + 1;
+            const bonus = 50;
+            session.score += bonus;
+        
+            if (nextLevel > 10) {
+                // Game complete!
+                session.completed = true;
+                session.timeTaken = Math.floor((Date.now() - session.startTime) / 1000);
+                await session.save();
+            
+                const formattedTime = formatTime(session.timeTaken);
+            
+                // Save to leaderboard
+                const user = await User.findOne({ username });
+                if (user) {
+                    // Compare numerically — string comparison only worked by accident of zero-padding.
+                    const previousBest = user.bestTime ? timeToSeconds(user.bestTime) : null;
+                    if (previousBest === null || session.timeTaken < previousBest) {
+                        user.bestTime = formattedTime;
+                    }
+                    const mmrIncrease = Math.max(0, 100 - session.timeTaken) + Math.floor(session.score / 10);
+                    user.MMR += mmrIncrease;
+                    await user.save();
+                }
+            
+                await GameSession.deleteOne({ sessionId });
+            
+                return res.json({
+                    success: true,
+                    levelComplete: true,
+                    gameComplete: true,
+                    score: session.score,
+                    timeTaken: formattedTime,
+                    explanation: completedExplanation
+                });
+            }
+        
+            // Get next phrase
+            const nextPhrase = getPhraseForLevel(nextLevel);
+        
+            // Update session with new level data
+            session.level = nextLevel;
+            session.currentPhrase = nextPhrase.phrase;
+            session.currentExplanation = nextPhrase.explanation;
+            session.guessedLetters = [];
+            session.lastActivity = new Date();
+            await session.save();
+        
+            // Get hints for next phrase
+            const hints = getHintsForPhrase(nextPhrase.phrase, 10);
+        
+            logger.info('✅ Level complete! Advancing to level:', nextLevel);
+        
+            return res.json({
+                success: true,
+                levelComplete: true,
+                gameComplete: false,
+                nextLevel: nextLevel,
+                positionNumbers: getPositionNumbers(nextPhrase.phrase),
+                phraseLength: nextPhrase.phrase.length,
+                spaces: getSpacePositions(nextPhrase.phrase),
+                explanation: completedExplanation,
+                hints: formatHintsForClient(nextPhrase.phrase, hints),
+                score: session.score,
+                hearts: session.hearts
+            });
+        
+        } catch (error) {
+            logger.error('Error completing level:', error);
+            res.status(500).json({ error: 'Failed to complete level' });
+        }
+    });
+
+    app.post('/api/game/restart', verifyToken, async (req, res) => {
+        try {
+            const { sessionId } = req.body;
+            const username = req.user.username;
+        
+            if (sessionId) {
+                await GameSession.deleteOne({ sessionId, username });
+            }
+        
+            res.json({ success: true });
+        } catch (error) {
+            logger.error('Error restarting game:', error);
+            res.status(500).json({ error: 'Failed to restart game' });
+        }
+    });
+
+    // ==================== LEADERBOARD ROUTES ====================
+
+    app.get('/api/leaderboard', async (req, res) => {
+        try {
+            const users = await User.find({}, 'username bestTime bestWS MMR')
+                .sort({ MMR: -1 })
+                .limit(50);
+        
+            res.json(users);
+        } catch (error) {
+            logger.error('Error fetching leaderboard:', error);
+            res.status(500).json({ error: 'Failed to fetch leaderboard' });
+        }
+    });
+
+    // ==================== HINT ROUTES ====================
+
+    // Hints are derived from the server-side session phrase, never from a
+    // client-supplied phrase (which forced the client to know the answer).
+    app.post('/api/hints', verifyToken, async (req, res) => {
+        try {
+            const { sessionId } = req.body;
+            const session = await GameSession.findOne({ sessionId, username: req.user.username });
+            if (!session) {
+                return res.status(404).json({ error: 'Session not found' });
+            }
+            const hints = getHintsForPhrase(session.currentPhrase, 10);
+            res.json({
+                success: true,
+                hints: formatHintsForClient(session.currentPhrase, hints),
+                phraseLength: session.currentPhrase.length,
+                spaces: getSpacePositions(session.currentPhrase),
+                positionNumbers: getPositionNumbers(session.currentPhrase)
+            });
+        } catch (error) {
+            logger.error('Error getting hints:', error);
+            res.status(500).json({ error: 'Failed to get hints' });
+        }
+    });
+
+    app.get('/api/hints/status', (req, res) => {
+        res.json({
+            ...getHintStatus(),
+            loading: !getHintStatus().hintsLoaded
+        });
+    });
+
+    // ==================== MESSAGE ROUTES ====================
+
+    app.get('/api/messages', verifyToken, async (req, res) => {
+        try {
+            const messages = await Message.find()
+                .sort({ timestamp: -1 })
+                .limit(50);
+            res.json(messages.reverse());
+        } catch (error) {
+            logger.error('Error fetching messages:', error);
+            res.status(500).json({ error: 'Failed to fetch messages' });
+        }
+    });
+}
+
+module.exports = { registerRoutes };

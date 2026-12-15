@@ -1,0 +1,170 @@
+// Integration tests for the HTTP routes, running the real server against
+// the in-memory Mongoose double (test/helpers/fakeMongoose.cjs).
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test-secret';
+process.env.MONGODB_URI = 'mongodb://fake-for-tests';
+process.env.PORT = '0';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { install } = require('./helpers/fakeMongoose.cjs');
+
+const stores = install();
+const { start } = require('../src/server');
+
+let server;
+let base;
+let auth;
+let sessionId;
+
+before(async () => {
+    server = start(0);
+    await new Promise(resolve => server.httpServer.once('listening', resolve));
+    base = `http://127.0.0.1:${server.httpServer.address().port}`;
+});
+
+after(async () => {
+    await server.close();
+});
+
+// node:http with agent:false (Connection: close per request) so no pooled
+// keep-alive sockets keep the test process alive after the server closes.
+const http = require('node:http');
+
+function request(method, path, body, headers = {}) {
+    return new Promise((resolve, reject) => {
+        const payload = body === undefined ? null : JSON.stringify(body);
+        const req = http.request(
+            base + path,
+            {
+                method,
+                agent: false,
+                headers: {
+                    ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}),
+                    ...headers,
+                },
+            },
+            res => {
+                const chunks = [];
+                res.on('data', c => chunks.push(c));
+                res.on('end', () => {
+                    const text = Buffer.concat(chunks).toString();
+                    resolve({ status: res.statusCode, json: () => JSON.parse(text) });
+                });
+            }
+        );
+        req.on('error', reject);
+        if (payload) req.write(payload);
+        req.end();
+    });
+}
+
+function post(path, body, headers) {
+    return request('POST', path, body, headers);
+}
+
+function get(path, headers) {
+    return request('GET', path, undefined, headers);
+}
+
+test('register rejects usernames containing markup', async () => {
+    const res = await post('/register', { username: '<script>x</script>', password: 'pass123' });
+    assert.equal(res.status, 400);
+});
+
+test('register + login issues a token with a persisted playerId', async () => {
+    let res = await post('/register', { username: 'testuser1', password: 'pass123' });
+    assert.equal(res.status, 201);
+
+    res = await post('/login', { username: 'testuser1', password: 'pass123' });
+    assert.equal(res.status, 200);
+    const login = await res.json();
+    assert.ok(login.token);
+    assert.ok(login.playerId != null, 'playerId must survive a round trip through the schema');
+    auth = { Authorization: `Bearer ${login.token}` };
+});
+
+test('game/start never leaks the phrase or explanation', async () => {
+    const res = await post('/api/game/start', undefined, auth);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    sessionId = data.sessionId;
+    assert.ok(sessionId);
+    assert.equal('phrase' in data, false);
+    assert.equal('explanation' in data, false);
+    assert.ok(Array.isArray(data.positionNumbers));
+    assert.ok(data.hints.every(h => !('word' in h) && Array.isArray(h.letterNumbers)));
+});
+
+test('game/complete is blocked before the level is solved', async () => {
+    const res = await post('/api/game/complete', { sessionId }, auth);
+    assert.equal(res.status, 400);
+});
+
+test('wrong guesses cost one heart; repeats are free', async () => {
+    const doc = stores.get('GameSession').store.find(d => d.sessionId === sessionId);
+    const letters = new Set(doc.currentPhrase.replace(/[^a-zA-Z]/g, '').toUpperCase());
+    const wrong = ['Z', 'X', 'Q', 'J'].find(L => !letters.has(L));
+
+    let res = await post('/api/game/guess', { sessionId, letter: wrong }, auth);
+    let g = await res.json();
+    assert.equal(g.correct, false);
+    assert.equal(g.hearts, 4);
+
+    res = await post('/api/game/guess', { sessionId, letter: wrong }, auth);
+    g = await res.json();
+    assert.equal(g.alreadyGuessed, true);
+    assert.equal(g.hearts, 4);
+});
+
+test('invalid letters are rejected', async () => {
+    const res = await post('/api/game/guess', { sessionId, letter: 'AB' }, auth);
+    assert.equal(res.status, 400);
+});
+
+test('solving via guesses unlocks completion exactly once', async () => {
+    const doc = stores.get('GameSession').store.find(d => d.sessionId === sessionId);
+    const phraseLetters = [...new Set(doc.currentPhrase.replace(/[^a-zA-Z]/g, '').toUpperCase())];
+
+    let solved = false;
+    for (const L of phraseLetters) {
+        const res = await post('/api/game/guess', { sessionId, letter: L }, auth);
+        const g = await res.json();
+        assert.equal(g.correct, true, `letter ${L} should be correct`);
+        assert.ok(Array.isArray(g.positions) && g.positions.length > 0);
+        if (g.levelComplete) solved = true;
+    }
+    assert.ok(solved, 'server should report levelComplete after the final letter');
+
+    let res = await post('/api/game/complete', { sessionId }, auth);
+    assert.equal(res.status, 200);
+    const comp = await res.json();
+    assert.equal(comp.levelComplete, true);
+    assert.equal(comp.gameComplete, false);
+    assert.equal(comp.nextLevel, 2);
+    assert.equal('newPhrase' in comp, false);
+    assert.ok(Array.isArray(comp.positionNumbers));
+
+    // Second complete without solving level 2 must fail.
+    res = await post('/api/game/complete', { sessionId }, auth);
+    assert.equal(res.status, 400);
+});
+
+test('hints endpoint derives hints from the session, masking words', async () => {
+    const res = await post('/api/hints', { sessionId }, auth);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.ok(data.hints.every(h => !('word' in h) && Array.isArray(h.letterNumbers)));
+});
+
+test('messages endpoint requires authentication', async () => {
+    const res = await get('/api/messages');
+    assert.equal(res.status, 401);
+});
+
+test('leaderboard returns registered players', async () => {
+    const res = await get('/api/leaderboard');
+    assert.equal(res.status, 200);
+    const lb = await res.json();
+    assert.ok(Array.isArray(lb) && lb.some(u => u.username === 'testuser1'));
+});

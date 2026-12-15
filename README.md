@@ -68,10 +68,30 @@ Then open <http://localhost:5000>, register an account, and play.
 │   ├── images/        # UI graphics and animations
 │   └── sounds/        # Music and sound effects
 ├── src/
-│   └── server.js      # Express + Socket.IO server, routes, game logic
+│   ├── server.js      # Entry point: wires app, middleware, DB, sockets
+│   ├── config.js      # Environment config (PORT, JWT_SECRET, MONGODB_URI)
+│   ├── routes.js      # HTTP routes (auth, game, leaderboard, hints, chat)
+│   ├── socket.js      # Socket.IO: chat, matchmaking, multiplayer guesses
+│   ├── models.js      # Mongoose schemas (User, GameSession, Message)
+│   ├── gameLogic.js   # Pure game helpers (letter maps, difficulty, timing)
+│   ├── hints.js       # Datamuse hint loading/caching + fallback hints
+│   ├── phrases.js     # Built-in phrase list with explanations
+│   ├── cleanup.js     # Periodic cleanup of old messages/sessions
+│   ├── auth.js        # JWT verification middleware
+│   └── logger.js      # Small structured logger
+├── test/              # node:test suites (unit + route integration, no DB needed)
 ├── .env.example       # Environment template (copy to .env)
 └── package.json
 ```
+
+## Development
+
+```bash
+npm test       # unit tests (game logic) + route integration tests
+npm run lint   # ESLint over src/, public/index.js, and test/
+```
+
+CI (`.github/workflows/ci.yml`) runs lint and tests on every push and pull request.
 
 ## API overview
 
