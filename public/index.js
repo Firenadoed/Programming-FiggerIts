@@ -1057,7 +1057,6 @@ function renderLeaderboard() {
         nameP.appendChild(rankNum);
         const timeP = document.createElement('p');
         timeP.className = 'time';
-        timeP.style.marginTop = '-30px';
         timeP.textContent = `Time: ${entry.bestTime || '--:--'} | MMR: ${entry.MMR}`;
         topDiv.appendChild(nameP);
         topDiv.appendChild(timeP);
