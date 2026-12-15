@@ -93,7 +93,11 @@ function eachTileInput(fn) {
 
 function fillAllBoxesWithNumber(number, letter) {
     eachTileInput(input => {
-        if (input.dataset.number === number && !input.disabled) {
+        // No !disabled check: the just-typed box is temporarily disabled
+        // while awaiting the server, and it must turn green too. Boxes are
+        // only filled after the server confirms this letter+tile, so
+        // filling already-disabled (solved) boxes with the same letter is safe.
+        if (input.dataset.number === number) {
             input.value = letter;
             input.classList.add('is-correct');
             input.disabled = true;
