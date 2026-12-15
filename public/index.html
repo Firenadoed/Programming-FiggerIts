@@ -101,12 +101,16 @@
     <!-- Win Screen -->
     <div class="win" style="display: none;">
         <h1 class="wintext">You Won!</h1>
+        <p id="winPhrase"></p>
+        <p id="winTime"></p>
         <button class="resultbtn" onclick="mainmenus()">Main Menu</button>
     </div>
 
     <!-- Loss Screen -->
     <div class="loss" style="display: none;">
         <h1 class="lostext">You Lost!</h1>
+        <p id="lossPhrase"></p>
+        <p id="lossWinner"></p>
         <button class="resultbtn" onclick="mainmenus()">Main Menu</button>
     </div>
 
@@ -123,6 +127,7 @@
     <div class="unclickable2" style="display: none;">
         <div id="gameover">
             <h1>Game Over</h1>
+            <p id="gameOverPhrase"></p>
             <img id="lostpic" src="images/sad.jpg" alt="Lost">
             <button id="startagane" onclick="restart()">Restart</button>
             <button id="menubtn" onclick="mainmenus()">Main Menu</button>

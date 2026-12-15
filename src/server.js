@@ -8,23 +8,31 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
+const path = require('node:path');
 require('dotenv').config();
+
+const PORT = process.env.PORT || 5000;
+const JWT_SECRET = process.env.JWT_SECRET;
+const MONGODB_URI = process.env.MONGODB_URI;
+
+// Fail fast: without these the server cannot authenticate users or reach the DB.
+if (!JWT_SECRET || !MONGODB_URI) {
+    console.error('❌ Missing required environment variables: JWT_SECRET and/or MONGODB_URI. Copy .env.example to .env and fill them in.');
+    process.exit(1);
+}
 
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
     cors: {
-        origin: "*",
+        origin: process.env.CLIENT_ORIGIN || [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`],
         methods: ["GET", "POST"]
     }
 });
 
-const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET
-const MONGODB_URI = process.env.MONGODB_URI 
 // Middleware
 app.use(express.json());
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Rate limiting
 const limiter = rateLimit({
@@ -32,6 +40,15 @@ const limiter = rateLimit({
     max: 100
 });
 app.use('/api/', limiter);
+
+// Stricter limit on credential endpoints (brute-force protection)
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false
+});
+app.use(['/login', '/register'], authLimiter);
 
 // ==================== DATABASE CONNECTION ====================
 
@@ -44,9 +61,11 @@ mongoose.connect(MONGODB_URI)
 const UserSchema = new mongoose.Schema({
     username: { type: String, unique: true, required: true },
     password: { type: String, required: true },
+    // Was set at registration but missing here, so it was silently dropped by Mongoose.
+    playerId: { type: Number },
     socketId: { type: String, default: '0' },
     online: { type: Boolean, default: false },
-    bestTime: { type: String, default: "null" },
+    bestTime: { type: String, default: null },
     bestWS: { type: Number, default: 0 },
     MMR: { type: Number, default: 0 },
     createdAt: { type: Date, default: Date.now }
@@ -293,7 +312,7 @@ async function loadHintsFromAPI() {
     try {
         const words = ["software", "hardware", "algorithm", "data", "network", "database", "programming", "debugging", "compiler", "encryption"];
         const fetchPromises = words.map(word => 
-            fetch(`https://api.datamuse.com/words?ml=${word}&md=d&max=500&rel_[jja]`)
+            fetch(`https://api.datamuse.com/words?ml=${word}&md=d&max=500`)
                 .then(res => {
                     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
                     return res.json();
@@ -395,6 +414,37 @@ function generateLettermap(phrase) {
     return lettermap;
 }
 
+// Per-position tile numbers (0 = space / non-letter). This is all the client
+// needs to render the board — it never receives the answer phrase itself.
+function getPositionNumbers(phrase) {
+    const lettermap = generateLettermap(phrase);
+    return [...phrase].map(ch => {
+        const upper = ch.toUpperCase();
+        return /[A-Z]/.test(upper) && lettermap[upper] ? lettermap[upper] : 0;
+    });
+}
+
+// Hints are sent without the hint word itself (only its length and the tile
+// number for each letter), so the answer can't be read out of the payload.
+function formatHintsForClient(phrase, hints) {
+    const lettermap = generateLettermap(phrase);
+    return hints.map(hint => ({
+        explanation: hint.explanation,
+        wordLength: hint.word.length,
+        letterNumbers: [...hint.word].map(ch => lettermap[ch.toUpperCase()] || 0)
+    }));
+}
+
+function timeToSeconds(formatted) {
+    const [m, s] = formatted.split(':').map(Number);
+    return (m || 0) * 60 + (s || 0);
+}
+
+function isLevelSolved(session) {
+    const required = new Set(session.currentPhrase.replace(/[^a-zA-Z]/g, '').toUpperCase().split(''));
+    return [...required].every(letter => session.guessedLetters.includes(letter));
+}
+
 loadHintsFromAPI();
 
 // ==================== HELPER FUNCTIONS ====================
@@ -466,6 +516,15 @@ app.post('/register', async (req, res) => {
         
         if (username.length < 3 || password.length < 3) {
             return res.status(400).json({ error: 'Username and password must be at least 3 characters' });
+        }
+
+        // Letters/digits/_/./- only — blocks markup injection via usernames
+        // (the leaderboard renders usernames) and keeps names predictable.
+        if (!/^[A-Za-z0-9_.-]{3,20}$/.test(username)) {
+            return res.status(400).json({ error: 'Username must be 3-20 characters: letters, digits, underscore, dot or hyphen' });
+        }
+        if (password.length > 72) {
+            return res.status(400).json({ error: 'Password is too long (max 72 characters)' });
         }
         
         const existingUser = await User.findOne({ username });
@@ -552,7 +611,6 @@ app.post('/api/game/start', verifyToken, async (req, res) => {
         }
         
         const phraseData = getPhraseForLevel(1);
-        const lettermap = generateLettermap(phraseData.phrase);
         
         const sessionId = generateSessionId();
         const session = new GameSession({
@@ -573,17 +631,18 @@ app.post('/api/game/start', verifyToken, async (req, res) => {
         // Get hints for the phrase
         const hints = getHintsForPhrase(phraseData.phrase, 10);
         
+        // NOTE: the phrase and its explanation are deliberately NOT sent.
+        // The client only gets tile numbers; all letter validation happens
+        // server-side via POST /api/game/guess.
         res.json({
             sessionId,
             level: 1,
             hearts: 5,
             phraseLength: phraseData.phrase.length,
             spaces: getSpacePositions(phraseData.phrase),
+            positionNumbers: getPositionNumbers(phraseData.phrase),
             totalLevels: 10,
-            phrase: phraseData.phrase,
-            lettermap: lettermap,
-            explanation: phraseData.explanation,
-            hints: hints
+            hints: formatHintsForClient(phraseData.phrase, hints)
         });
     } catch (error) {
         console.error('Error starting game:', error);
@@ -614,14 +673,20 @@ app.post('/api/game/guess', verifyToken, async (req, res) => {
             return res.status(401).json({ error: 'Session expired' });
         }
         
-        const normalizedLetter = letter.toUpperCase();
+        const normalizedLetter = String(letter).toUpperCase();
+        if (!/^[A-Z]$/.test(normalizedLetter)) {
+            return res.status(400).json({ error: 'Letter must be a single A-Z character' });
+        }
         const phrase = session.currentPhrase;
-        
+
         if (session.guessedLetters.includes(normalizedLetter)) {
             return res.json({
-                correct: false,
+                correct: phrase.toUpperCase().includes(normalizedLetter),
                 alreadyGuessed: true,
                 hearts: session.hearts,
+                score: session.score,
+                gameOver: false,
+                positions: [],
                 message: 'Already guessed this letter'
             });
         }
@@ -634,6 +699,8 @@ app.post('/api/game/guess', verifyToken, async (req, res) => {
         }
         
         if (positions.length === 0) {
+            // Record wrong guesses too, so they can't be spammed to drain hearts repeatedly.
+            session.guessedLetters.push(normalizedLetter);
             session.hearts--;
             session.lastActivity = new Date();
             await session.save();
@@ -667,7 +734,8 @@ app.post('/api/game/guess', verifyToken, async (req, res) => {
             hearts: session.hearts,
             gameOver: false,
             positions: positions,
-            score: session.score
+            score: session.score,
+            levelComplete: isLevelSolved(session)
         });
         
     } catch (error) {
@@ -695,8 +763,14 @@ app.post('/api/game/complete', verifyToken, async (req, res) => {
         if (session.completed) {
             return res.status(400).json({ error: 'Game already completed' });
         }
-        
-        // Level is complete! Just advance to next level
+
+        // Verify the level was actually solved before advancing/awarding.
+        // Without this, calling /complete repeatedly farmed levels and MMR.
+        if (!isLevelSolved(session)) {
+            return res.status(400).json({ error: 'Level is not complete yet' });
+        }
+        const completedExplanation = session.currentExplanation;
+
         const nextLevel = session.level + 1;
         const bonus = 50;
         session.score += bonus;
@@ -712,11 +786,12 @@ app.post('/api/game/complete', verifyToken, async (req, res) => {
             // Save to leaderboard
             const user = await User.findOne({ username });
             if (user) {
-                if (user.bestTime === "null" || formattedTime < user.bestTime) {
+                // Compare numerically — string comparison only worked by accident of zero-padding.
+                const previousBest = user.bestTime ? timeToSeconds(user.bestTime) : null;
+                if (previousBest === null || session.timeTaken < previousBest) {
                     user.bestTime = formattedTime;
                 }
-                const timeSeconds = parseInt(formattedTime.split(':')[0]) * 60 + parseInt(formattedTime.split(':')[1]);
-                const mmrIncrease = Math.max(0, 100 - timeSeconds) + Math.floor(session.score / 10);
+                const mmrIncrease = Math.max(0, 100 - session.timeTaken) + Math.floor(session.score / 10);
                 user.MMR += mmrIncrease;
                 await user.save();
             }
@@ -728,13 +803,13 @@ app.post('/api/game/complete', verifyToken, async (req, res) => {
                 levelComplete: true,
                 gameComplete: true,
                 score: session.score,
-                timeTaken: formattedTime
+                timeTaken: formattedTime,
+                explanation: completedExplanation
             });
         }
         
         // Get next phrase
         const nextPhrase = getPhraseForLevel(nextLevel);
-        const newLettermap = generateLettermap(nextPhrase.phrase);
         
         // Update session with new level data
         session.level = nextLevel;
@@ -754,10 +829,11 @@ app.post('/api/game/complete', verifyToken, async (req, res) => {
             levelComplete: true,
             gameComplete: false,
             nextLevel: nextLevel,
-            newPhrase: nextPhrase.phrase,
-            newLettermap: newLettermap,
-            newExplanation: nextPhrase.explanation,
-            hints: hints,
+            positionNumbers: getPositionNumbers(nextPhrase.phrase),
+            phraseLength: nextPhrase.phrase.length,
+            spaces: getSpacePositions(nextPhrase.phrase),
+            explanation: completedExplanation,
+            hints: formatHintsForClient(nextPhrase.phrase, hints),
             score: session.score,
             hearts: session.hearts
         });
@@ -801,18 +877,22 @@ app.get('/api/leaderboard', async (req, res) => {
 
 // ==================== HINT ROUTES ====================
 
-app.get('/api/hints/:phrase', verifyToken, (req, res) => {
+// Hints are derived from the server-side session phrase, never from a
+// client-supplied phrase (which forced the client to know the answer).
+app.post('/api/hints', verifyToken, async (req, res) => {
     try {
-        const phrase = decodeURIComponent(req.params.phrase);
-        const hints = getHintsForPhrase(phrase, 10);
-        const lettermap = generateLettermap(phrase);
-        
+        const { sessionId } = req.body;
+        const session = await GameSession.findOne({ sessionId, username: req.user.username });
+        if (!session) {
+            return res.status(404).json({ error: 'Session not found' });
+        }
+        const hints = getHintsForPhrase(session.currentPhrase, 10);
         res.json({
             success: true,
-            hints: hints,
-            lettermap: lettermap,
-            phraseLength: phrase.length,
-            spaces: getSpacePositions(phrase)
+            hints: formatHintsForClient(session.currentPhrase, hints),
+            phraseLength: session.currentPhrase.length,
+            spaces: getSpacePositions(session.currentPhrase),
+            positionNumbers: getPositionNumbers(session.currentPhrase)
         });
     } catch (error) {
         console.error('Error getting hints:', error);
@@ -830,7 +910,7 @@ app.get('/api/hints/status', (req, res) => {
 
 // ==================== MESSAGE ROUTES ====================
 
-app.get('/api/messages', async (req, res) => {
+app.get('/api/messages', verifyToken, async (req, res) => {
     try {
         const messages = await Message.find()
             .sort({ timestamp: -1 })
@@ -880,14 +960,16 @@ io.on("connection", (socket) => {
     
     socket.on('new message', async (data) => {
         try {
+            const text = typeof data?.message === 'string' ? data.message.trim() : '';
+            if (!text || text.length > 500) return;
             const message = new Message({
                 user: socket.user.username,
-                message: data.message
+                message: text
             });
             await message.save();
             io.emit('new message', {
                 user: socket.user.username,
-                message: data.message,
+                message: text,
                 timestamp: message.timestamp
             });
         } catch (error) {
@@ -943,11 +1025,18 @@ io.on("connection", (socket) => {
             return;
         }
         
-        const normalizedLetter = letter.toUpperCase();
+        const normalizedLetter = String(letter || '').toUpperCase();
+        if (!/^[A-Z]$/.test(normalizedLetter)) {
+            socket.emit('guess_result', { correct: false, letter: normalizedLetter, message: 'Invalid letter' });
+            return;
+        }
         if (player.guessedLetters.includes(normalizedLetter)) {
-            socket.emit('guess_result', { 
-                correct: false, 
-                message: 'Already guessed' 
+            socket.emit('guess_result', {
+                correct: game.phrase.toUpperCase().includes(normalizedLetter),
+                alreadyGuessed: true,
+                letter: normalizedLetter,
+                positions: [],
+                message: 'Already guessed'
             });
             return;
         }
@@ -964,8 +1053,10 @@ io.on("connection", (socket) => {
         }
         
         if (!correct) {
+            player.guessedLetters.push(normalizedLetter);
             socket.emit('guess_result', {
                 correct: false,
+                letter: normalizedLetter,
                 message: 'Wrong letter!'
             });
             return;
@@ -1015,6 +1106,7 @@ io.on("connection", (socket) => {
         
         socket.emit('guess_result', {
             correct: true,
+            letter: normalizedLetter,
             positions,
             progress: player.progress,
             total: totalLetters,
@@ -1088,7 +1180,9 @@ function findMatches() {
             opponentname: user2.username,
             opponentSocketId: user2.socketId,
             phraseLength: phrase.phrase.length,
-            spaces: getSpacePositions(phrase.phrase)
+            spaces: getSpacePositions(phrase.phrase),
+            positionNumbers: getPositionNumbers(phrase.phrase),
+            hints: formatHintsForClient(phrase.phrase, getHintsForPhrase(phrase.phrase, 10))
         };
         
         io.to(user1.socketId).emit('match found', {

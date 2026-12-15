@@ -42,24 +42,46 @@ const bgmusic = document.getElementById('bgmusic');
 
 var hintword = [];
 var usedHintWords = [];
-var lettermap = {};
-var phrase = "";
+var positionNumbers = []; // per-position tile numbers from the server; the phrase itself is never sent to the client
 var hintsLoaded = false;
 var currentHints = [];
+var pendingGuessInput = null; // multiplayer input awaiting a guess_result
 
-async function loadHintsFromServer(phrase) {
+// Server-authoritative guessing: the server checks the letter and owns hearts/score.
+async function submitGuess(letter) {
+    if (isMultiplayer) {
+        if (socket) socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter });
+        return null; // resolved asynchronously by the guess_result handler
+    }
     try {
         const token = localStorage.getItem('authToken');
-        const response = await fetch(`/api/hints/${encodeURIComponent(phrase)}`, {
+        const response = await fetch('/api/game/guess', {
+            method: 'POST',
             headers: {
+                'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
-            }
+            },
+            body: JSON.stringify({ sessionId: gameSessionId, letter })
         });
-        if (!response.ok) throw new Error('Failed to load hints');
-        return await response.json();
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Guess failed');
+        return data;
     } catch (error) {
-        console.error('Error loading hints:', error);
+        console.error('Guess error:', error);
         return null;
+    }
+}
+
+function focusNextInput(fromInput, selector) {
+    const allInputs = document.querySelectorAll(selector);
+    for (let i = 0; i < allInputs.length; i++) {
+        if (allInputs[i] === fromInput && i < allInputs.length - 1) {
+            const next = allInputs[i + 1];
+            if (next && !next.disabled && !next.value) {
+                next.focus();
+                break;
+            }
+        }
     }
 }
 
@@ -182,8 +204,8 @@ function createBoxes() {
         if (e.target === this) clearHighlights();
     });
 
-    for (let i = 0; i < phrase.length; i++) {
-        if (phrase[i] === ' ') {
+    for (let i = 0; i < positionNumbers.length; i++) {
+        if (!positionNumbers[i]) {
             const spaceDiv = document.createElement('div');
             spaceDiv.style.cssText = `width: 20px; height: 55px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;`;
             const spaceInput = document.createElement('input');
@@ -194,11 +216,8 @@ function createBoxes() {
             spaceInput.style.cssText = `width: 100%; height: 40px; border: none; background: transparent; color: white; font-size: 20px; text-align: center;`;
             spaceDiv.appendChild(spaceInput);
             containerofinputs.appendChild(spaceDiv);
-        } else if (/^[a-zA-Z]$/.test(phrase[i])) {
-            const letter = phrase[i].toUpperCase();
-            if (!(letter in lettermap)) {
-                lettermap[letter] = Object.keys(lettermap).length + 1;
-            }
+        } else {
+            const tileNumber = positionNumbers[i];
 
             const inputcont = document.createElement('div');
             inputcont.style.cssText = `display: flex; flex-direction: column; align-items: center; gap: 2px; width: 45px; cursor: pointer;`;
@@ -207,9 +226,8 @@ function createBoxes() {
             input.type = "text";
             input.maxLength = 1;
             input.id = 'letter' + letterindex;
-            input.dataset.letter = letter;
             input.dataset.position = i;
-            input.dataset.number = lettermap[letter];
+            input.dataset.number = tileNumber;
             input.className = 'main-input';
             input.style.cssText = `
                 text-transform: uppercase;
@@ -236,35 +254,38 @@ function createBoxes() {
                 e.stopPropagation();
             });
             
-            input.addEventListener('input', function(e) {
+            input.addEventListener('input', async function(e) {
                 const input = this;
                 const value = input.value.toUpperCase();
-                const correctLetter = input.dataset.letter;
                 const number = input.dataset.number;
                 if (!value) return;
                 if (!/^[A-Z]$/.test(value)) {
                     input.value = '';
                     return;
                 }
-                if (value === correctLetter) {
-                    input.style.backgroundColor = '#3a9a46';
-                    input.style.borderColor = '#4CAF50';
-                    input.disabled = true;
+                input.disabled = true; // prevent duplicate submissions while awaiting the server
+
+                if (isMultiplayer) {
+                    pendingGuessInput = input;
+                    socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter: value });
+                    return; // guess_result handler completes this
+                }
+
+                const result = await submitGuess(value);
+                if (!result) {
+                    input.disabled = false;
+                    input.value = '';
+                    return;
+                }
+                currentHearts = result.hearts;
+                updateHeartCount(currentHearts);
+
+                if (result.correct) {
+                    input.value = value;
                     fillAllBoxesWithNumber(number, value);
                     pressSound();
-                    const allInputs = document.querySelectorAll('.main-input');
-                    for (let i = 0; i < allInputs.length; i++) {
-                        if (allInputs[i] === input && i < allInputs.length - 1) {
-                            const next = allInputs[i + 1];
-                            if (next && !next.disabled && !next.value) {
-                                next.focus();
-                                break;
-                            }
-                        }
-                    }
+                    focusNextInput(input, '.main-input');
                 } else {
-                    currentHearts--;
-                    updateHeartCount(currentHearts);
                     wrongSound();
                     input.style.borderColor = 'red';
                     input.style.backgroundColor = 'rgba(255,0,0,0.3)';
@@ -272,8 +293,9 @@ function createBoxes() {
                         input.style.borderColor = '#666';
                         input.style.backgroundColor = 'rgba(255,255,255,0.1)';
                         input.value = '';
+                        if (!result.gameOver) input.disabled = false;
                     }, 300);
-                    if (currentHearts === 0) showGameOver(phrase, '');
+                    if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '');
                 }
             });
             
@@ -300,7 +322,7 @@ function createBoxes() {
 
             const number = document.createElement('span');
             number.style.cssText = `font-size: 14px; color: #4CAF50; font-weight: bold; text-align: center; height: 20px; line-height: 20px; font-family: monospace;`;
-            number.textContent = lettermap[letter];
+            number.textContent = tileNumber;
             inputcont.appendChild(number);
 
             containerofinputs.appendChild(inputcont);
@@ -318,23 +340,16 @@ function createBoxes() {
 
 // ==================== CREATE HINTS ====================
 
-async function createHintsForPhrase(phrase) {
+function createHintsForPhrase() {
     if (!hintcont) return;
     hintcont.innerHTML = '';
-    if (!phrase) {
+    if (!currentHints || currentHints.length === 0) {
         hintcont.innerHTML = '<p style="color: white; text-align: center; padding: 20px;">No hints available</p>';
         return;
     }
-    
-    const data = await loadHintsFromServer(phrase);
-    if (!data || !data.hints || data.hints.length === 0) {
-        hintcont.innerHTML = '<p style="color: white; text-align: center; padding: 20px;">No hints available</p>';
-        return;
-    }
-    
-    if (data.lettermap) lettermap = data.lettermap;
-    currentHints = data.hints;
-    hintword = data.hints;
+
+    const data = { hints: currentHints };
+    hintword = currentHints;
     
     const title = document.createElement('h3');
     title.textContent = '💡 Solve the Hints';
@@ -342,7 +357,9 @@ async function createHintsForPhrase(phrase) {
     hintcont.appendChild(title);
     
     data.hints.forEach((hint) => {
-        const word = hint.word;
+        // Server sends wordLength + per-letter tile numbers, never the word itself.
+        const wordLength = hint.wordLength || (hint.word ? hint.word.length : 0);
+        const letterNumbers = hint.letterNumbers || [];
         const explanation = hint.explanation;
         
         const wordContainer = document.createElement('div');
@@ -374,9 +391,9 @@ async function createHintsForPhrase(phrase) {
         wordDisplay.className = 'hint-word-display';
         wordDisplay.style.cssText = `display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; padding: 5px 0;`;
         
-        for (let i = 0; i < word.length; i++) {
-            const letter = word[i];
-            if (letter === ' ') {
+        for (let i = 0; i < wordLength; i++) {
+            const tileNumber = letterNumbers[i] || 0;
+            if (!tileNumber) {
                 const spaceSpan = document.createElement('span');
                 spaceSpan.style.cssText = `width: 15px; height: 30px; display: inline-block;`;
                 wordDisplay.appendChild(spaceSpan);
@@ -390,8 +407,7 @@ async function createHintsForPhrase(phrase) {
                 box.value = "";
                 box.className = 'hint-input';
                 box.autocomplete = "off";
-                box.dataset.letter = letter.toUpperCase();
-                box.dataset.number = lettermap[letter.toUpperCase()] || '?';
+                box.dataset.number = tileNumber;
                 box.style.cssText = `
                     width: 32px;
                     height: 32px;
@@ -415,33 +431,39 @@ async function createHintsForPhrase(phrase) {
                     e.stopPropagation();
                 });
                 
-                box.addEventListener('input', function(e) {
+                box.addEventListener('input', async function(e) {
                     const input = this;
                     const value = input.value.toUpperCase();
-                    const correctLetter = input.dataset.letter;
                     const number = input.dataset.number;
                     if (!value) return;
                     if (!/^[A-Z]$/.test(value)) {
                         input.value = '';
                         return;
                     }
-                    if (value === correctLetter) {
+                    input.disabled = true;
+
+                    if (isMultiplayer) {
+                        pendingGuessInput = input;
+                        socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter: value });
+                        return;
+                    }
+
+                    const result = await submitGuess(value);
+                    if (!result) {
+                        input.disabled = false;
+                        input.value = '';
+                        return;
+                    }
+                    currentHearts = result.hearts;
+                    updateHeartCount(currentHearts);
+
+                    if (result.correct) {
+                        input.value = value;
+                        input.disabled = true;
                         fillAllBoxesWithNumber(number, value);
                         pressSound();
-                        const allBoxes = wordContainer.querySelectorAll('.hint-input');
-                        let nextBox = null;
-                        for (let i = 0; i < allBoxes.length; i++) {
-                            if (allBoxes[i] === input && i < allBoxes.length - 1) {
-                                nextBox = allBoxes[i + 1];
-                                if (nextBox && !nextBox.disabled && !nextBox.value) {
-                                    nextBox.focus();
-                                    break;
-                                }
-                            }
-                        }
+                        focusNextInput(input, '.hint-input');
                     } else {
-                        currentHearts--;
-                        updateHeartCount(currentHearts);
                         wrongSound();
                         input.style.borderColor = 'red';
                         input.style.backgroundColor = 'rgba(255,0,0,0.3)';
@@ -449,8 +471,9 @@ async function createHintsForPhrase(phrase) {
                             input.style.borderColor = '#666';
                             input.style.backgroundColor = 'rgba(255,255,255,0.05)';
                             input.value = '';
+                            if (!result.gameOver) input.disabled = false;
                         }, 300);
-                        if (currentHearts === 0) showGameOver(phrase, '');
+                        if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '');
                     }
                 });
                 
@@ -475,7 +498,7 @@ async function createHintsForPhrase(phrase) {
                 const numberSpan = document.createElement('span');
                 numberSpan.className = 'hint-number';
                 numberSpan.style.cssText = `font-size: 12px; color: #4CAF50; font-weight: bold; text-align: center; font-family: monospace; cursor: pointer;`;
-                numberSpan.textContent = lettermap[letter.toUpperCase()] || '?';
+                numberSpan.textContent = tileNumber || '?';
                 letterBox.appendChild(numberSpan);
                 
                 wordDisplay.appendChild(letterBox);
@@ -488,6 +511,7 @@ async function createHintsForPhrase(phrase) {
 // ==================== CHECK COMPLETION ====================
 
 function checkPhraseCompleteFromHints() {
+    if (isMultiplayer) return; // multiplayer ends via winner/loser socket events, not /api/game/complete
     const allInputs = document.querySelectorAll('.main-input');
     let allFilled = true;
     let filledCount = 0;
@@ -534,14 +558,15 @@ async function completeLevel() {
         
         if (data.levelComplete) {
             if (data.gameComplete) {
-                showGameComplete(data.score, data.timeTaken);
+                showGameComplete(data.score, data.timeTaken, data.explanation);
             } else {
-                if (data.newPhrase) phrase = data.newPhrase;
-                if (data.newLettermap) lettermap = data.newLettermap;
+                if (data.positionNumbers) positionNumbers = data.positionNumbers;
+                if (data.phraseLength) currentPhraseLength = data.phraseLength;
+                if (data.spaces) currentSpaces = data.spaces;
                 if (data.hints) currentHints = data.hints;
                 if (data.nextLevel) currentLevel = data.nextLevel;
                 if (data.hearts !== undefined) currentHearts = data.hearts;
-                showLevelComplete(data.nextLevel, data.score);
+                showLevelComplete(data.nextLevel, data.score, data.explanation);
             }
         }
     } catch (error) {
@@ -610,6 +635,8 @@ function initializeSocket() {
         isMultiplayer = true;
         currentPhraseLength = data.phraseLength;
         currentSpaces = data.spaces;
+        positionNumbers = data.positionNumbers || [];
+        currentHints = data.hints || [];
         document.getElementById('findtext').style.display = 'none';
         document.getElementById('loading').style.display = 'none';
         document.getElementById('goback').style.display = 'none';
@@ -630,8 +657,29 @@ function initializeSocket() {
     });
     
     socket.on('guess_result', (data) => {
+        const pending = pendingGuessInput;
+        pendingGuessInput = null;
         if (data.correct) {
-            data.positions.forEach(pos => fillLetter(pos, data.letter || ''));
+            if (data.letter && data.positions) {
+                data.positions.forEach(pos => fillLetter(pos, data.letter));
+            }
+            if (pending && data.letter) {
+                pending.value = data.letter;
+                pending.disabled = true;
+                // Also fill any other boxes sharing this tile number (e.g. hint boxes).
+                if (pending.dataset.number) fillAllBoxesWithNumber(pending.dataset.number, data.letter);
+                pressSound();
+            }
+        } else if (pending) {
+            pending.disabled = false;
+            pending.value = '';
+            pending.style.borderColor = 'red';
+            pending.style.backgroundColor = 'rgba(255,0,0,0.3)';
+            wrongSound();
+            setTimeout(() => {
+                pending.style.borderColor = '#666';
+                pending.style.backgroundColor = 'rgba(255,255,255,0.1)';
+            }, 300);
         }
     });
 }
@@ -763,8 +811,7 @@ async function startGame() {
         guessedLetters = [];
         isMultiplayer = false;
         
-        if (data.phrase) phrase = data.phrase;
-        if (data.lettermap) lettermap = data.lettermap;
+        if (data.positionNumbers) positionNumbers = data.positionNumbers;
         if (data.hints) currentHints = data.hints;
         
         mainmenu.style.transition = "opacity 1s ease";
@@ -778,7 +825,7 @@ async function startGame() {
         
         createBoxes();
         updateHeartCount(currentHearts);
-        if (phrase) await createHintsForPhrase(phrase);
+        createHintsForPhrase();
         startTimer();
         bgmusic.play();
     } catch (error) {
@@ -802,7 +849,7 @@ function updateHeartCount(hearts) {
 
 // ==================== LEVEL / GAME COMPLETE ====================
 
-function showLevelComplete(nextLevel, score) {
+function showLevelComplete(nextLevel, score, explanation) {
     const successcont = document.querySelector('.success');
     const bodydiags = document.getElementById('bodydiags');
     if (!successcont) return;
@@ -815,12 +862,12 @@ function showLevelComplete(nextLevel, score) {
     
     const SuccessPhrase = document.querySelector('.SuccessPhrase');
     const explanationbox = document.querySelector('.explanationbox');
-    if (SuccessPhrase) SuccessPhrase.innerHTML = 'Level ' + (nextLevel - 1) + ' Complete! 🎉';
-    if (explanationbox) explanationbox.innerHTML = 'Score: ' + score + ' | Ready for Level ' + nextLevel;
+    if (SuccessPhrase) SuccessPhrase.textContent = 'Level ' + (nextLevel - 1) + ' Complete! 🎉';
+    if (explanationbox) explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Score: ' + score + ' | Ready for Level ' + nextLevel;
     successSound();
 }
 
-function showGameComplete(score, time) {
+function showGameComplete(score, time, explanation) {
     const successcont = document.querySelector('.success');
     const bodydiags = document.getElementById('bodydiags');
     successcont.style.display = 'block';
@@ -830,8 +877,8 @@ function showGameComplete(score, time) {
     
     const SuccessPhrase = document.querySelector('.SuccessPhrase');
     const explanationbox = document.querySelector('.explanationbox');
-    SuccessPhrase.innerHTML = '🎉 YOU WIN! 🎉';
-    explanationbox.innerHTML = 'Time: ' + time + ' | Score: ' + score + ' | You completed all 10 levels!';
+    SuccessPhrase.textContent = '🎉 YOU WIN! 🎉';
+    explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Time: ' + time + ' | Score: ' + score + ' | You completed all 10 levels!';
     stopTimer();
     playCompleteAudio();
 }
@@ -860,7 +907,7 @@ function startnext() {
     headtext.innerHTML = 'Level: ' + currentLevel;
     createBoxes();
     updateHeartCount(currentHearts);
-    if (phrase) createHintsForPhrase(phrase);
+    createHintsForPhrase();
 }
 
 function fillLetter(position, letter) {
@@ -881,9 +928,10 @@ function startMultiplayerGame() {
     const gamecontainers = document.querySelector('.gamecontainers');
     gamecontainers.style.display = 'block';
     gamecontainers.style.opacity = 1;
-    headtext.innerHTML = 'Multiplayer vs ' + opponentName;
+    headtext.textContent = 'Multiplayer vs ' + opponentName;
     mainmenu.style.display = 'none';
-    createGameUI(currentPhraseLength, currentSpaces);
+    createBoxes();
+    createHintsForPhrase();
     updateHeartCount(500);
     startTimer();
 }
@@ -892,8 +940,10 @@ function showMultiplayerWin(phrase, explanation, time) {
     const winnercont = document.querySelector(".win");
     winnercont.style.display = 'block';
     document.querySelector('.gamecontainers').style.display = 'none';
-    document.getElementById('winPhrase').textContent = 'The phrase was: ' + phrase;
-    document.getElementById('winTime').textContent = 'Time: ' + time;
+    const winPhrase = document.getElementById('winPhrase');
+    if (winPhrase) winPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '');
+    const winTime = document.getElementById('winTime');
+    if (winTime) winTime.textContent = 'Time: ' + time;
     stopTimer();
     playCompleteAudio();
 }
@@ -902,8 +952,10 @@ function showMultiplayerLoss(winner, phrase, explanation) {
     const losercont = document.querySelector(".loss");
     losercont.style.display = 'block';
     document.querySelector('.gamecontainers').style.display = 'none';
-    document.getElementById('lossPhrase').textContent = 'The phrase was: ' + phrase;
-    document.getElementById('lossWinner').textContent = 'Winner: ' + winner;
+    const lossPhrase = document.getElementById('lossPhrase');
+    if (lossPhrase) lossPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '');
+    const lossWinner = document.getElementById('lossWinner');
+    if (lossWinner) lossWinner.textContent = 'Winner: ' + winner;
     stopTimer();
 }
 
@@ -926,23 +978,13 @@ function dcmatch() {
     mainmenus();
 }
 
-function createGameUI(length, spaces) {
-    const containerofinputs = document.createElement('div');
-    containerofinputs.classList.add('containerofinputs');
-    containerofinputs.style.cssText = `
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 4px;
-        padding: 10px;
-    `;
-    factcont.appendChild(containerofinputs);
-}
+// (Removed createGameUI: it appended an empty container, so multiplayer
+// rendered no letter boxes at all. createBoxes() now handles both modes.)
 
 // ==================== TIMER ====================
 
 function startTimer() {
+    clearInterval(timerInterval); // avoid stacking intervals on restart
     seconds = 0;
     minutes = 0;
     formattedTime = '00:00';
@@ -1047,29 +1089,66 @@ function showleaderboard() {
     displayLeaderboard();
 }
 
+let leaderboardData = [];
+let leaderboardSortByTime = false;
+
+function timeStringToSeconds(t) {
+    if (!t || t === 'null') return Infinity;
+    const [m, s] = t.split(':').map(Number);
+    return (m || 0) * 60 + (s || 0);
+}
+
+function renderLeaderboard() {
+    const sorted = [...leaderboardData].sort((a, b) =>
+        leaderboardSortByTime
+            ? timeStringToSeconds(a.bestTime) - timeStringToSeconds(b.bestTime)
+            : (b.MMR || 0) - (a.MMR || 0)
+    );
+    const top10Divs = document.querySelectorAll('.top10');
+    top10Divs.forEach(div => { div.textContent = ''; });
+
+    let displayed = 0;
+    for (let i = 0; i < sorted.length && displayed < top10Divs.length; i++) {
+        const entry = sorted[i];
+        if ((!entry.bestTime || entry.bestTime === 'null') && entry.MMR === 0) continue;
+
+        // Built with textContent (not innerHTML + username interpolation) to prevent stored XSS.
+        const topDiv = top10Divs[displayed];
+        const nameP = document.createElement('p');
+        nameP.className = 'leadname';
+        nameP.textContent = entry.username;
+        const rankDiv = document.createElement('div');
+        rankDiv.className = 'rank';
+        rankDiv.textContent = 'Rank';
+        const rankNum = document.createElement('div');
+        rankNum.className = 'ranknum';
+        rankNum.textContent = i + 1;
+        nameP.appendChild(rankDiv);
+        nameP.appendChild(rankNum);
+        const timeP = document.createElement('p');
+        timeP.className = 'time';
+        timeP.style.marginTop = '-30px';
+        timeP.textContent = `Time: ${entry.bestTime || '--:--'} | MMR: ${entry.MMR}`;
+        topDiv.appendChild(nameP);
+        topDiv.appendChild(timeP);
+        displayed++;
+    }
+
+    const databtn = document.getElementById('databtn');
+    if (databtn) databtn.textContent = leaderboardSortByTime ? 'MMR' : 'BEST TIME';
+}
+
+// Bound to the "BEST TIME" button in index.html (was previously undefined).
+function changedata() {
+    leaderboardSortByTime = !leaderboardSortByTime;
+    renderLeaderboard();
+}
+
 async function displayLeaderboard() {
     try {
         const response = await fetch('/api/leaderboard');
-        const data = await response.json();
-        const top10Divs = document.querySelectorAll('.top10');
-        top10Divs.forEach(div => div.innerHTML = '');
-        let displayed = 0;
-        for (let i = 0; i < Math.min(data.length, 10); i++) {
-            if (displayed >= top10Divs.length) break;
-            const entry = data[i];
-            if (entry.bestTime === "null" && entry.MMR === 0) continue;
-            const topDiv = top10Divs[displayed];
-            topDiv.innerHTML = `
-                <p class='leadname'>${entry.username} 
-                    <div class="rank">Rank</div> 
-                    <div class="ranknum">${i + 1}</div> 
-                </p>
-                <p class='time' style="margin-top: -30px;">
-                    Time: ${entry.bestTime} | MMR: ${entry.MMR}
-                </p>
-            `;
-            displayed++;
-        }
+        leaderboardData = await response.json();
+        renderLeaderboard();
     } catch (error) {
         console.error('Error fetching leaderboard:', error);
     }
@@ -1239,6 +1318,7 @@ window.showleaderboard = showleaderboard;
 window.closetab = closetab;
 window.findmatch = findmatch;
 window.dcmatch = dcmatch;
+window.changedata = changedata;
 window.showlogin = showlogin;
 window.showregister = showregister;
 window.logout = forceLogout;
