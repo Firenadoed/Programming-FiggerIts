@@ -1,0 +1,136 @@
+// Socket.IO integration tests: real socket.io-client connections against
+// the in-process server (fake Mongoose store, no database needed).
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test-secret';
+process.env.MONGODB_URI = 'mongodb://fake-for-tests';
+process.env.PORT = '0';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { io: ioClient } = require('socket.io-client');
+const { install } = require('./helpers/fakeMongoose.cjs');
+
+install();
+const { start } = require('../src/server');
+
+let server;
+let base;
+
+before(async () => {
+    server = start(0);
+    await new Promise(resolve => server.httpServer.once('listening', resolve));
+    base = `http://127.0.0.1:${server.httpServer.address().port}`;
+});
+
+after(async () => {
+    await server.close();
+});
+
+function httpPost(path, body) {
+    return new Promise((resolve, reject) => {
+        const payload = JSON.stringify(body);
+        const req = http.request(base + path, {
+            method: 'POST',
+            agent: false,
+            headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+        }, res => {
+            const chunks = [];
+            res.on('data', c => chunks.push(c));
+            res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks).toString()) }));
+        });
+        req.on('error', reject);
+        req.write(payload);
+        req.end();
+    });
+}
+
+async function makeToken(username) {
+    await httpPost('/register', { username, password: 'pass123' });
+    const res = await httpPost('/login', { username, password: 'pass123' });
+    assert.equal(res.status, 200);
+    return res.body.token;
+}
+
+function connect(token) {
+    return new Promise((resolve, reject) => {
+        const client = ioClient(base, {
+            auth: { token },
+            transports: ['websocket'],
+            reconnection: false,
+        });
+        client.once('connect', () => resolve(client));
+        client.once('connect_error', reject);
+        setTimeout(() => reject(new Error('connect timeout')), 5000).unref?.();
+    });
+}
+
+function waitFor(socket, event, timeoutMs = 5000) {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`timed out waiting for ${event}`)), timeoutMs);
+        socket.once(event, data => {
+            clearTimeout(timer);
+            resolve(data);
+        });
+    });
+}
+
+test('multiplayer: matchmaking pairs two clients and a solved phrase produces winner/loser', { timeout: 30000 }, async () => {
+    const token1 = await makeToken('playerone');
+    const token2 = await makeToken('playertwo');
+    const c1 = await connect(token1);
+    const c2 = await connect(token2);
+
+    try {
+        const found1 = waitFor(c1, 'match found');
+        const found2 = waitFor(c2, 'match found');
+        c1.emit('addmatch');
+        c2.emit('addmatch');
+        const [m1, m2] = await Promise.all([found1, found2]);
+        assert.ok(m1.gameId && m1.gameId === m2.gameId);
+        assert.equal(m1.opponentname, 'playertwo');
+        assert.equal(m2.opponentname, 'playerone');
+        assert.ok(Array.isArray(m1.positionNumbers) && m1.positionNumbers.length > 0);
+        assert.equal('phrase' in m1, false);
+
+        const winnerPromise = waitFor(c1, 'winner', 15000);
+        const loserPromise = waitFor(c2, 'loser', 15000);
+
+        // Guess A-Z; multiplayer has no hearts, so the full alphabet solves it.
+        for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+            const resultPromise = waitFor(c1, 'guess_result', 3000).catch(() => null);
+            c1.emit('multiplayer_guess', { gameId: m1.gameId, letter });
+            const result = await resultPromise;
+            assert.ok(result, `no guess_result for ${letter}`);
+            if (result.completed) break;
+        }
+
+        const [win, lose] = await Promise.all([winnerPromise, loserPromise]);
+        assert.ok(win.phrase && win.phrase.length > 0);
+        assert.equal(lose.winner, 'playerone');
+        assert.equal(lose.phrase, win.phrase);
+    } finally {
+        c1.disconnect();
+        c2.disconnect();
+    }
+});
+
+test('chat is rate-limited per socket', { timeout: 20000 }, async () => {
+    const token1 = await makeToken('chatterone');
+    const token2 = await makeToken('chattertwo');
+    const c1 = await connect(token1);
+    const c2 = await connect(token2);
+
+    try {
+        let received = 0;
+        c2.on('new message', () => { received++; });
+
+        for (let i = 0; i < 10; i++) c1.emit('new message', { message: `spam ${i}` });
+        await new Promise(r => setTimeout(r, 1500));
+        assert.ok(received <= 5, `expected at most 5 broadcast messages, got ${received}`);
+        assert.ok(received >= 1, 'expected at least one message through');
+    } finally {
+        c1.disconnect();
+        c2.disconnect();
+    }
+});

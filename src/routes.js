@@ -82,6 +82,16 @@ function registerRoutes(app) {
                 { expiresIn: '24h' }
             );
         
+            // httpOnly cookie is the browser session mechanism; the token in
+            // the body remains for non-browser API clients (Bearer fallback).
+            res.cookie('authToken', token, {
+                httpOnly: true,
+                sameSite: 'lax',
+                secure: process.env.NODE_ENV === 'production',
+                maxAge: 24 * 60 * 60 * 1000,
+                path: '/',
+            });
+
             res.json({
                 success: true,
                 token: token,
@@ -92,6 +102,11 @@ function registerRoutes(app) {
             logger.error('Login error:', error);
             res.status(500).json({ error: 'Server error' });
         }
+    });
+
+    app.post('/logout', (req, res) => {
+        res.clearCookie('authToken', { path: '/' });
+        res.json({ success: true });
     });
 
     // ==================== AUTH VALIDATION ROUTE ====================

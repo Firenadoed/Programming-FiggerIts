@@ -1,7 +1,25 @@
 const logger = require('./logger');
 const { generateLettermap } = require('./gameLogic');
 
-let hintCache = [];
+// Fallback hints are seeded immediately so games started before the
+// Datamuse preload finishes still have hints; the API result replaces
+// this list once loaded.
+const FALLBACK_HINTS = [
+    { word: "CODE", explanation: "Instructions for a computer" },
+    { word: "DATA", explanation: "Information stored in a computer" },
+    { word: "PROGRAM", explanation: "A set of instructions" },
+    { word: "ALGORITHM", explanation: "Step by step procedure" },
+    { word: "NETWORK", explanation: "Connected computers" },
+    { word: "DATABASE", explanation: "Organized data storage" },
+    { word: "SOFTWARE", explanation: "Programs and data" },
+    { word: "HARDWARE", explanation: "Physical computer parts" },
+    { word: "COMPILER", explanation: "Translates code" },
+    { word: "DEBUG", explanation: "Remove errors" },
+    { word: "BINARY", explanation: "Base-2 number system" },
+    { word: "CLOUD", explanation: "Internet-based computing" }
+];
+
+let hintCache = [...FALLBACK_HINTS];
 let hintsLoaded = false;
 let loadingHints = false;
 
@@ -14,17 +32,18 @@ async function loadHintsFromAPI() {
     
     try {
         const words = ["software", "hardware", "algorithm", "data", "network", "database", "programming", "debugging", "compiler", "encryption"];
-        const fetchPromises = words.map(word => 
-            fetch(`https://api.datamuse.com/words?ml=${word}&md=d&max=500`)
+        const fetchPromises = words.map(word =>
+            fetch(`https://api.datamuse.com/words?ml=${word}&md=d&max=500`, { signal: AbortSignal.timeout(8000) })
                 .then(res => {
                     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
                     return res.json();
                 })
                 .catch(() => [])
         );
-        
+
         const results = await Promise.all(fetchPromises);
-        
+        const apiHints = [];
+
         results.forEach(definitions => {
             definitions.forEach(definition => {
                 if (definition.defs && definition.defs.length > 0) {
@@ -35,7 +54,7 @@ async function loadHintsFromAPI() {
                         !/Acronym|acronym|Abbreviation|Initialism|misspell|radio|misspelling|Alternative spelling|short for|Alternative|abbr/gi.test(def)
                     );
                     if (programmingDefs.length > 0 && definition.word.length < 10) {
-                        hintCache.push({
+                        apiHints.push({
                             word: definition.word.toUpperCase(),
                             explanation: programmingDefs[0].replace(/\b(adj|n|adv|v)\b/gi, '').trim()
                         });
@@ -44,20 +63,21 @@ async function loadHintsFromAPI() {
             });
         });
         
+        if (apiHints.length > 0) {
+            hintCache = apiHints;
+        } else {
+            logger.warn('⚠️ No hints from API, keeping fallback hints');
+        }
+
         for (let i = hintCache.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [hintCache[i], hintCache[j]] = [hintCache[j], hintCache[i]];
         }
-        
+
         hintsLoaded = true;
         loadingHints = false;
-        logger.info('✅ Hints loaded from API:', hintCache.length);
-        
-        if (hintCache.length === 0) {
-            logger.warn('⚠️ No hints from API, using fallback');
-            useFallbackHints();
-        }
-        
+        logger.info('✅ Hints ready:', hintCache.length);
+
         return hintCache;
     } catch (error) {
         logger.error('❌ Failed to load hints:', error);
@@ -68,20 +88,7 @@ async function loadHintsFromAPI() {
 }
 
 function useFallbackHints() {
-    hintCache = [
-        { word: "CODE", explanation: "Instructions for a computer" },
-        { word: "DATA", explanation: "Information stored in a computer" },
-        { word: "PROGRAM", explanation: "A set of instructions" },
-        { word: "ALGORITHM", explanation: "Step by step procedure" },
-        { word: "NETWORK", explanation: "Connected computers" },
-        { word: "DATABASE", explanation: "Organized data storage" },
-        { word: "SOFTWARE", explanation: "Programs and data" },
-        { word: "HARDWARE", explanation: "Physical computer parts" },
-        { word: "COMPILER", explanation: "Translates code" },
-        { word: "DEBUG", explanation: "Remove errors" },
-        { word: "BINARY", explanation: "Base-2 number system" },
-        { word: "CLOUD", explanation: "Internet-based computing" }
-    ];
+    hintCache = [...FALLBACK_HINTS];
     hintsLoaded = true;
     logger.info('📋 Fallback hints ready:', hintCache.length);
 }

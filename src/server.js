@@ -21,6 +21,12 @@ function start(portOverride) {
     assertRequiredEnv();
 
     const app = express();
+    // Only trust X-Forwarded-For when explicitly deployed behind a proxy
+    // (e.g. TRUST_PROXY=1 on Render/Railway), so rate-limit IPs are correct
+    // there without allowing header spoofing when directly exposed.
+    if (process.env.TRUST_PROXY) {
+        app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? true : process.env.TRUST_PROXY);
+    }
     const httpServer = require('node:http').createServer(app);
     const io = initSocket(httpServer, CLIENT_ORIGIN);
 

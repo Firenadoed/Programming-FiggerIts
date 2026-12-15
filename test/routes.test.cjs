@@ -49,7 +49,7 @@ function request(method, path, body, headers = {}) {
                 res.on('data', c => chunks.push(c));
                 res.on('end', () => {
                     const text = Buffer.concat(chunks).toString();
-                    resolve({ status: res.statusCode, json: () => JSON.parse(text) });
+                    resolve({ status: res.statusCode, headers: res.headers, json: () => JSON.parse(text) });
                 });
             }
         );
@@ -160,6 +160,24 @@ test('hints endpoint derives hints from the session, masking words', async () =>
 test('messages endpoint requires authentication', async () => {
     const res = await get('/api/messages');
     assert.equal(res.status, 401);
+});
+
+test('login sets an httpOnly cookie that authenticates requests; logout clears it', async () => {
+    const loginRes = await post('/login', { username: 'testuser1', password: 'pass123' });
+    assert.equal(loginRes.status, 200);
+    const setCookie = loginRes.headers['set-cookie'];
+    assert.ok(Array.isArray(setCookie) && setCookie.some(c => c.startsWith('authToken=') && c.includes('HttpOnly')),
+        `expected httpOnly authToken cookie, got ${JSON.stringify(setCookie)}`);
+    const cookie = setCookie[0].split(';')[0];
+
+    const authed = await get('/api/messages', { Cookie: cookie });
+    assert.equal(authed.status, 200);
+
+    const out = await post('/logout', undefined, { Cookie: cookie });
+    assert.equal(out.status, 200);
+    const cleared = out.headers['set-cookie'];
+    assert.ok(Array.isArray(cleared) && cleared.some(c => c.startsWith('authToken=') && /Expires=Thu, 01 Jan 1970/.test(c)),
+        `expected expired authToken cookie, got ${JSON.stringify(cleared)}`);
 });
 
 test('leaderboard returns registered players', async () => {

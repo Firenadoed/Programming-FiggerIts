@@ -4,6 +4,7 @@ const { JWT_SECRET } = require('./config');
 const { User, Message } = require('./models');
 const { getPhraseForLevel, getPositionNumbers, getSpacePositions, formatTime, generateSessionId } = require('./gameLogic');
 const { getHintsForPhrase, formatHintsForClient } = require('./hints');
+const { tokenFromCookieHeader } = require('./auth');
 
 function initSocket(httpServer, corsOrigin) {
     const { Server } = require('socket.io');
@@ -12,8 +13,18 @@ function initSocket(httpServer, corsOrigin) {
     const matchmakingQueue = [];
     const activeMultiplayerGames = new Map();
 
+    // Per-socket chat throttle (HTTP rate limiting does not cover socket events).
+    const CHAT_MAX_MESSAGES = 5;
+    const CHAT_WINDOW_MS = 10_000;
+    const chatTimestamps = new Map(); // socketId -> number[] (ms timestamps)
+
+    const MATCHMAKING_TIMEOUT_MS = 60_000;
+    const GAME_STALL_MS = 120_000;
+
     io.use((socket, next) => {
-        const token = socket.handshake.auth?.token;
+        const token =
+            socket.handshake.auth?.token ||
+            tokenFromCookieHeader(socket.handshake.headers.cookie);
 
         if (!token) {
             return next(new Error("Authentication required"));
@@ -47,6 +58,12 @@ function initSocket(httpServer, corsOrigin) {
             try {
                 const text = typeof data?.message === 'string' ? data.message.trim() : '';
                 if (!text || text.length > 500) return;
+
+                const now = Date.now();
+                const recent = (chatTimestamps.get(socket.id) || []).filter(t => now - t < CHAT_WINDOW_MS);
+                if (recent.length >= CHAT_MAX_MESSAGES) return; // drop silently
+                recent.push(now);
+                chatTimestamps.set(socket.id, recent);
                 const message = new Message({
                     user: socket.user.username,
                     message: text
@@ -109,7 +126,9 @@ function initSocket(httpServer, corsOrigin) {
             } else {
                 return;
             }
-        
+
+            game.lastActivity = Date.now();
+
             const normalizedLetter = String(letter || '').toUpperCase();
             if (!/^[A-Z]$/.test(normalizedLetter)) {
                 socket.emit('guess_result', { correct: false, letter: normalizedLetter, message: 'Invalid letter' });
@@ -201,7 +220,8 @@ function initSocket(httpServer, corsOrigin) {
     
         socket.on("disconnect", async () => {
             logger.info(`👋 User disconnected: ${socket.user.username}`);
-        
+            chatTimestamps.delete(socket.id);
+
             const index = matchmakingQueue.findIndex(u => u.socketId === socket.id);
             if (index !== -1) {
                 matchmakingQueue.splice(index, 1);
@@ -229,6 +249,28 @@ function initSocket(httpServer, corsOrigin) {
     });
 
     function findMatches() {
+        const now = Date.now();
+
+        // Expire stale matchmaking entries.
+        for (let i = matchmakingQueue.length - 1; i >= 0; i--) {
+            if (now - matchmakingQueue[i].joinedAt > MATCHMAKING_TIMEOUT_MS) {
+                const [expired] = matchmakingQueue.splice(i, 1);
+                io.to(expired.socketId).emit('matchmaking_timeout', {
+                    message: 'No opponent found. Please try again.'
+                });
+            }
+        }
+
+        // Expire stalled games (no guesses within the window).
+        for (const [gameId, game] of activeMultiplayerGames) {
+            if (!game.finished && now - (game.lastActivity || game.startTime) > GAME_STALL_MS) {
+                io.to(game.player1.socketId).emit('match_timeout', { gameId });
+                io.to(game.player2.socketId).emit('match_timeout', { gameId });
+                activeMultiplayerGames.delete(gameId);
+                logger.info(`⏱️ Match ${gameId} timed out (stalled)`);
+            }
+        }
+
         while (matchmakingQueue.length >= 2) {
             const user1 = matchmakingQueue.shift();
             const user2 = matchmakingQueue.shift();
@@ -255,6 +297,7 @@ function initSocket(httpServer, corsOrigin) {
                     completed: false
                 },
                 startTime: Date.now(),
+                lastActivity: Date.now(),
                 finished: false
             };
         

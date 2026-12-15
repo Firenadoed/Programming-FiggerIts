@@ -95,12 +95,13 @@ CI (`.github/workflows/ci.yml`) runs lint and tests on every push and pull reque
 
 ## API overview
 
-All `/api/game/*` routes and chat require a JWT (`Authorization: Bearer <token>`), obtained from `POST /login`.
+Authentication uses an httpOnly cookie set by `POST /login` (the browser never handles the token directly). Non-browser clients can alternatively send `Authorization: Bearer <token>` using the token returned in the login response body.
 
 | Method | Route                 | Description                                          |
 | ------ | --------------------- | ---------------------------------------------------- |
 | POST   | `/register`           | Create an account                                    |
-| POST   | `/login`              | Log in; returns a 24h JWT                            |
+| POST   | `/login`              | Log in; sets httpOnly auth cookie (24h JWT)          |
+| POST   | `/logout`             | Clear the auth cookie                                |
 | GET    | `/api/auth/validate`  | Validate the current token                           |
 | POST   | `/api/game/start`     | Start a solo run (level 1)                           |
 | POST   | `/api/game/guess`     | Submit a letter; server returns positions/hearts     |
@@ -110,13 +111,14 @@ All `/api/game/*` routes and chat require a JWT (`Authorization: Bearer <token>`
 | GET    | `/api/leaderboard`    | Top players by MMR                                   |
 | GET    | `/api/messages`       | Recent global-chat messages (auth required)          |
 
-Socket.IO events: client → `new message`, `addmatch`, `dcmatch`, `multiplayer_guess`; server → `load messages`, `new message`, `match found`, `guess_result`, `winner`, `loser`, `opponent_disconnected`.
+Socket.IO events: client → `new message`, `addmatch`, `dcmatch`, `multiplayer_guess`; server → `load messages`, `new message`, `match found`, `guess_result`, `winner`, `loser`, `opponent_disconnected`, `match_timeout`, `matchmaking_timeout`.
 
 ## Notes
 
 - **Server-authoritative gameplay:** the answer phrase and hint words are never sent to the browser — only tile numbers and hint lengths. All letter checking, heart/score tracking, and level-completion verification happen on the server.
-- Messages older than 1 hour and idle game sessions are cleaned up automatically.
-- Hint definitions are fetched from the [Datamuse API](https://www.datamuse.com/api/) at startup; if it is unreachable, built-in fallback hints are used.
+- Messages older than 1 hour and idle game sessions are cleaned up automatically. Chat is throttled per socket connection, matchmaking entries expire after 60s, and stalled multiplayer games time out after 120s without a guess.
+- Hint definitions are fetched from the [Datamuse API](https://www.datamuse.com/api/) at startup (8s timeout); built-in fallback hints are active immediately, so early games always have hints, and are replaced once the API responds.
+- Matchmaking state is held in memory, so multiplayer currently assumes a single server instance.
 
 ## License
 

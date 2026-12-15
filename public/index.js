@@ -1,7 +1,5 @@
 // ==================== CONFIGURATION ====================
 
-let authToken = null;
-let loggedUser = null;
 let gameSessionId = null;
 let currentLevel = 1;
 let currentHearts = 5;
@@ -44,13 +42,10 @@ async function submitGuess(letter) {
         return null; // resolved asynchronously by the guess_result handler
     }
     try {
-        const token = localStorage.getItem('authToken');
+        // Auth rides in the httpOnly cookie set by /login (sent automatically same-origin).
         const response = await fetch('/api/game/guess', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sessionId: gameSessionId, letter })
         });
         const data = await response.json();
@@ -443,18 +438,9 @@ function checkPhraseCompleteFromHints() {
 
 async function completeLevel() {
     try {
-        const token = localStorage.getItem('authToken');
-        if (!token) {
-            alert('Please login again.');
-            return;
-        }
-        
         const response = await fetch('/api/game/complete', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sessionId: gameSessionId })
         });
         
@@ -487,15 +473,8 @@ async function completeLevel() {
 let socket = null;
 
 function initializeSocket() {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-        console.log('⚠️ No token, skipping socket connection');
-        return;
-    }
-    
-    socket = io(window.location.origin, {
-        auth: { token: token }
-    });
+    // No auth payload needed: the httpOnly cookie is sent with the handshake.
+    socket = io(window.location.origin);
     
     socket.on('connect', () => {
         console.log('🔌 Socket connected');
@@ -554,7 +533,17 @@ function initializeSocket() {
     
     socket.on('opponent_disconnected', () => {
         alert('Your opponent disconnected!');
-        forceLogout();
+        mainmenus();
+    });
+
+    socket.on('match_timeout', () => {
+        alert('Match timed out due to inactivity.');
+        mainmenus();
+    });
+
+    socket.on('matchmaking_timeout', () => {
+        alert('No opponent found. Please try again.');
+        mainmenus();
     });
     
     socket.on('guess_result', (data) => {
@@ -655,15 +644,12 @@ document.getElementById('loginform').addEventListener('submit', async (e) => {
             return;
         }
         
-        authToken = data.token;
-        loggedUser = data.username;
-        localStorage.setItem('authToken', authToken);
-        localStorage.setItem('username', loggedUser);
+        // The server set an httpOnly auth cookie; we never see or store the token.
         
         console.log('✅ Login successful!');
         showgame();
         initializeSocket();
-        bgmusic.play();
+        playBackgroundMusic();
     } catch (err) {
         loginErrorDiv.textContent = 'An unexpected error occurred';
         console.error('Login error:', err);
@@ -680,19 +666,9 @@ function showgame() {
 
 async function startGame() {
     try {
-        const token = localStorage.getItem('authToken');
-        if (!token) {
-            alert('Please login first');
-            forceLogout();
-            return;
-        }
-        
         const response = await fetch('/api/game/start', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            }
+            headers: { 'Content-Type': 'application/json' }
         });
         
         if (response.status === 401) {
@@ -725,7 +701,7 @@ async function startGame() {
         updateHeartCount(currentHearts);
         createHintsForPhrase();
         startTimer();
-        bgmusic.play();
+        playBackgroundMusic();
     } catch (error) {
         console.error('Error starting game:', error);
         alert('Failed to start game. Please try again.');
@@ -908,6 +884,13 @@ function padNumber(number) {
 
 // ==================== AUDIO FUNCTIONS ====================
 
+// music.play() returns a promise that rejects when autoplay is blocked;
+// swallow it so we don't get unhandled-rejection console errors.
+function playBackgroundMusic() {
+    const p = bgmusic.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+}
+
 function pressSound() {
     try { const audio = new Audio('sounds/press.wav'); audio.play(); } catch {}
 }
@@ -1061,10 +1044,8 @@ function closetab() {
 function forceLogout() {
     console.log("🚪 Logging out...");
 
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('username');
-    authToken = null;
-    loggedUser = null;
+    // Clear the httpOnly auth cookie server-side (best effort).
+    fetch('/logout', { method: 'POST' }).catch(() => {});
 
     if (socket) {
         socket.disconnect();
@@ -1124,7 +1105,7 @@ function forceLogout() {
 bgmusic.volume = 0.2;
 muteToggle.addEventListener('click', () => {
     if (bgmusic.paused) {
-        bgmusic.play();
+        playBackgroundMusic();
         muteToggle.style.backgroundColor = 'white';
         muteToggle.style.backgroundImage = 'url(images/unmute.png)';
     } else {
@@ -1154,45 +1135,24 @@ document.addEventListener('DOMContentLoaded', function() {
 // ==================== AUTO-LOGIN CHECK ====================
 
 document.addEventListener('DOMContentLoaded', async function() {
-    const token = localStorage.getItem('authToken');
-    const username = localStorage.getItem('username');
+    try {
+        // Session lives in the httpOnly cookie; validate it directly.
+        const res = await fetch('/api/auth/validate');
+        if (!res.ok) throw new Error('No active session');
 
-    if (!token || !username) {
-        console.log('ℹ️ No saved credentials found');
+        console.log("✅ Auto-login successful!");
+        showgame();
+        initializeSocket();
+        playBackgroundMusic();
+
+    } catch (err) {
+        console.log("ℹ️ No active session:", err.message);
         fullcontainer.style.display = 'flex';
         container.style.display = 'none';
         loginform.style.display = 'flex';
         registerform.style.display = 'none';
         mainmenu.style.display = 'none';
         bodydiags.style.display = 'none';
-        return;
-    }
-
-    try {
-        console.log('🔍 Validating token with /api/auth/validate...');
-        
-        const res = await fetch('/api/auth/validate', {
-            headers: { 
-                'Authorization': `Bearer ${token}`
-            }
-        });
-
-        if (!res.ok) {
-            throw new Error('Invalid token');
-        }
-
-        const data = await res.json();
-        authToken = token;
-        loggedUser = data.username;
-
-        console.log("✅ Auto-login successful!");
-        showgame();
-        initializeSocket();
-        bgmusic.play();
-
-    } catch (err) {
-        console.log("❌ Auto-login failed:", err.message);
-        forceLogout();
     }
     
     const buttons = document.querySelectorAll('button:not(#muteToggle)');
