@@ -905,35 +905,42 @@ function padNumber(number) {
 
 // ==================== AUDIO FUNCTIONS ====================
 
-// music.play() returns a promise that rejects when autoplay is blocked;
-// swallow it so we don't get unhandled-rejection console errors.
+// audio.play() returns a promise that rejects when autoplay is blocked
+// (e.g. no prior user gesture, or a mere mouseover hover). Swallow the
+// rejection everywhere so it never surfaces as an uncaught error.
+function playSafely(audio) {
+    try {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {}
+}
+
 function playBackgroundMusic() {
-    const p = bgmusic.play();
-    if (p && typeof p.catch === 'function') p.catch(() => {});
+    playSafely(bgmusic);
 }
 
 function pressSound() {
-    try { const audio = new Audio('sounds/press.wav'); audio.play(); } catch {}
+    try { const audio = new Audio('sounds/press.wav'); playSafely(audio); } catch {}
 }
 function wrongSound() {
-    try { const audio = new Audio('sounds/wrong.wav'); audio.play(); } catch {}
+    try { const audio = new Audio('sounds/wrong.wav'); playSafely(audio); } catch {}
 }
 function successSound() {
-    try { const audio = new Audio('sounds/success.wav'); audio.play(); } catch {}
+    try { const audio = new Audio('sounds/success.wav'); playSafely(audio); } catch {}
 }
 function gameoversound() {
     try { 
         const audio = new Audio('sounds/lose.mp3');
         audio.volume = 0.3;
         audio.loop = true;
-        audio.play();
+        playSafely(audio);
     } catch {}
 }
 function playCompleteAudio() {
-    try { const audio = new Audio('sounds/complete.mp3'); audio.play(); } catch {}
+    try { const audio = new Audio('sounds/complete.mp3'); playSafely(audio); } catch {}
 }
 function buttonclicksound() {
-    try { const audio = new Audio('sounds/btnclick.wav'); audio.play(); } catch {}
+    try { const audio = new Audio('sounds/btnclick.wav'); playSafely(audio); } catch {}
 }
 
 // ==================== UI FUNCTIONS ====================
@@ -1184,7 +1191,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const buttons = document.querySelectorAll('button:not(#muteToggle)');
     const hoverSound = new Audio('sounds/hoversound.wav');
     buttons.forEach(button => {
-        button.addEventListener('mouseover', () => { hoverSound.play(); });
+        button.addEventListener('mouseover', () => { playSafely(hoverSound); });
         button.addEventListener('click', buttonclicksound);
     });
 });
