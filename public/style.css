@@ -2497,7 +2497,7 @@ body::before {
 }
 
 #logo {
-    width: min(220px, 100%);
+    width: min(320px, 100%);
 }
 
 .buttoncase {
@@ -2526,7 +2526,7 @@ body::before {
         justify-items: center;
     }
 
-    #logo { width: 200px; }
+    #logo { width: 260px; }
 
     .textbox {
         justify-self: center;
