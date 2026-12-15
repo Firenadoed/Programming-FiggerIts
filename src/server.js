@@ -55,12 +55,14 @@ function start(portOverride) {
         })
     );
     app.use(express.json());
-    // Cache static assets (images/sounds/fonts) for a day; HTML stays fresh.
+    // Cache media assets (images/sounds/fonts) for a day. HTML/JS/CSS are
+    // unhashed filenames, so they must revalidate every load — otherwise
+    // browsers keep running yesterday's JS against today's HTML for a day.
     app.use(
         express.static(path.join(__dirname, '..', 'public'), {
             maxAge: '1d',
             setHeaders(res, filePath) {
-                if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+                if (/\.(html|js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
             },
         })
     );

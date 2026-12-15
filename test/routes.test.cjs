@@ -214,6 +214,16 @@ test('index page ships a CSP that bans inline handlers, and contains none', asyn
     assert.match(res.text, /data-action="startGame"/);
 });
 
+test('static cache policy: JS/CSS revalidate, media caches for a day', async () => {
+    const js = await get('/index.js');
+    assert.equal(js.status, 200);
+    assert.match(js.headers['cache-control'] || '', /no-cache/);
+
+    const img = await get('/images/logo.png');
+    assert.equal(img.status, 200);
+    assert.match(img.headers['cache-control'] || '', /max-age=86400/);
+});
+
 test('leaderboard returns registered players', async () => {
     const res = await get('/api/leaderboard');
     assert.equal(res.status, 200);
