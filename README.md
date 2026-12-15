@@ -1,3 +1,103 @@
-## **Developer Word Game**
+# Programming FiggerIts
 
-The gameplay loop revolves around solving programming and software development word puzzles. Players repeatedly use definitions and clues to identify programming terms, match numbered letter tiles to their corresponding blanks, and gradually reveal a hidden developer-related word or concept. As players correctly solve each clue, the discovered letters automatically populate the main puzzle, helping them uncover the final programming term.
+A developer-themed word puzzle game for the web. Solve programming clues and hint words to fill in numbered letter tiles and reveal a hidden programming fact — solo across 10 levels, or race an opponent in real-time multiplayer.
+
+## How to play
+
+- **Solo (10 levels):** Each level shows a hidden programming phrase as numbered tiles, plus definition hints. Guess the hint words (or the phrase directly) — every correct letter fills all matching tiles, including in the main phrase. Wrong guesses cost hearts; you have **5 hearts** for the whole run. Difficulty rises by level: easy (1–3), medium (4–6), hard (7–10).
+- **Multiplayer:** Queue into matchmaking and race another player to reveal the same phrase first. The winner gains +25 MMR (and extends their win streak); the loser loses 25 MMR.
+- **Global chat & leaderboard:** Chat with other players from the main menu, and check the all-time leaderboard ranked by MMR or best completion time.
+
+## Tech stack
+
+| Layer    | Technology                                    |
+| -------- | --------------------------------------------- |
+| Frontend | Vanilla HTML/CSS/JavaScript, Socket.IO client |
+| Backend  | Node.js, Express, Socket.IO                   |
+| Database | MongoDB via Mongoose                          |
+| Auth     | bcrypt password hashing, JSON Web Tokens      |
+| Extras   | Datamuse API word definitions (with offline fallback hints) |
+
+## Getting started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) 18 or newer
+- A MongoDB database (e.g. a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster) — or a local `mongod`
+
+### Setup
+
+```bash
+git clone https://github.com/Firenadoed/Programming-FiggerIts-Copy.git
+cd Programming-FiggerIts-Copy
+npm install
+```
+
+Create your environment file and fill in real values:
+
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+```
+
+```env
+PORT=5000
+JWT_SECRET=<a-long-random-string>
+MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/dbname
+# CLIENT_ORIGIN=http://localhost:5000   # optional, Socket.IO CORS
+```
+
+> The server exits immediately on startup if `JWT_SECRET` or `MONGODB_URI` is missing.
+
+### Run
+
+```bash
+npm start        # production: node src/server.js
+npm run dev      # development: nodemon src/server.js (auto-restart)
+```
+
+Then open <http://localhost:5000>, register an account, and play.
+
+## Project structure
+
+```
+.
+├── public/            # Static frontend (served by Express)
+│   ├── index.html
+│   ├── index.js       # Game client, auth, socket handling
+│   ├── style.css
+│   ├── images/        # UI graphics and animations
+│   └── sounds/        # Music and sound effects
+├── src/
+│   └── server.js      # Express + Socket.IO server, routes, game logic
+├── .env.example       # Environment template (copy to .env)
+└── package.json
+```
+
+## API overview
+
+All `/api/game/*` routes and chat require a JWT (`Authorization: Bearer <token>`), obtained from `POST /login`.
+
+| Method | Route                 | Description                                          |
+| ------ | --------------------- | ---------------------------------------------------- |
+| POST   | `/register`           | Create an account                                    |
+| POST   | `/login`              | Log in; returns a 24h JWT                            |
+| GET    | `/api/auth/validate`  | Validate the current token                           |
+| POST   | `/api/game/start`     | Start a solo run (level 1)                           |
+| POST   | `/api/game/guess`     | Submit a letter; server returns positions/hearts     |
+| POST   | `/api/game/complete`  | Advance after solving a level (verified server-side) |
+| POST   | `/api/game/restart`   | Discard the current session                          |
+| POST   | `/api/hints`          | Hints for the current session's phrase               |
+| GET    | `/api/leaderboard`    | Top players by MMR                                   |
+| GET    | `/api/messages`       | Recent global-chat messages (auth required)          |
+
+Socket.IO events: client → `new message`, `addmatch`, `dcmatch`, `multiplayer_guess`; server → `load messages`, `new message`, `match found`, `guess_result`, `winner`, `loser`, `opponent_disconnected`.
+
+## Notes
+
+- **Server-authoritative gameplay:** the answer phrase and hint words are never sent to the browser — only tile numbers and hint lengths. All letter checking, heart/score tracking, and level-completion verification happen on the server.
+- Messages older than 1 hour and idle game sessions are cleaned up automatically.
+- Hint definitions are fetched from the [Datamuse API](https://www.datamuse.com/api/) at startup; if it is unreachable, built-in fallback hints are used.
+
+## License
+
+ISC
