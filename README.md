@@ -119,6 +119,7 @@ Socket.IO events: client → `new message`, `addmatch`, `dcmatch`, `multiplayer_
 - Messages older than 1 hour and idle game sessions are cleaned up automatically. Chat is throttled per socket connection, matchmaking entries expire after 60s, and stalled multiplayer games time out after 120s without a guess.
 - Hint definitions are fetched from the [Datamuse API](https://www.datamuse.com/api/) at startup (8s timeout); built-in fallback hints are active immediately, so early games always have hints, and are replaced once the API responds.
 - Matchmaking state is held in memory, so multiplayer currently assumes a single server instance.
+- Menu hero robot (`public/images/hero-robot.png`) is derived from the CC0 "Green Robot" sprite by GrafxKid via OpenGameArt — background removed and upscaled; no other assets are used under non-free terms.
 
 ## License
 
