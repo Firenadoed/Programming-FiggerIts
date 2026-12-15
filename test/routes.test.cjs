@@ -49,7 +49,7 @@ function request(method, path, body, headers = {}) {
                 res.on('data', c => chunks.push(c));
                 res.on('end', () => {
                     const text = Buffer.concat(chunks).toString();
-                    resolve({ status: res.statusCode, headers: res.headers, json: () => JSON.parse(text) });
+                    resolve({ status: res.statusCode, headers: res.headers, text, json: () => JSON.parse(text) });
                 });
             }
         );
@@ -187,6 +187,8 @@ test('login sets an httpOnly cookie that authenticates requests; logout clears i
     const setCookie = loginRes.headers['set-cookie'];
     assert.ok(Array.isArray(setCookie) && setCookie.some(c => c.startsWith('authToken=') && c.includes('HttpOnly')),
         `expected httpOnly authToken cookie, got ${JSON.stringify(setCookie)}`);
+    assert.ok(setCookie.some(c => c.startsWith('authSession=1')),
+        `expected readable authSession marker cookie, got ${JSON.stringify(setCookie)}`);
     const cookie = setCookie[0].split(';')[0];
 
     const authed = await get('/api/messages', { Cookie: cookie });
@@ -197,6 +199,19 @@ test('login sets an httpOnly cookie that authenticates requests; logout clears i
     const cleared = out.headers['set-cookie'];
     assert.ok(Array.isArray(cleared) && cleared.some(c => c.startsWith('authToken=') && /Expires=Thu, 01 Jan 1970/.test(c)),
         `expected expired authToken cookie, got ${JSON.stringify(cleared)}`);
+    assert.ok(cleared.some(c => c.startsWith('authSession=') && /Expires=Thu, 01 Jan 1970/.test(c)),
+        `expected expired authSession cookie, got ${JSON.stringify(cleared)}`);
+});
+
+test('index page ships a CSP that bans inline handlers, and contains none', async () => {
+    const res = await get('/');
+    assert.equal(res.status, 200);
+    const csp = res.headers['content-security-policy'];
+    assert.ok(csp, 'expected a Content-Security-Policy header');
+    assert.match(csp, /script-src-attr 'none'/);
+    assert.match(csp, /connect-src[^;]*ws:/);
+    assert.equal(res.text.includes('onclick='), false, 'index.html must not use inline onclick handlers');
+    assert.match(res.text, /data-action="startGame"/);
 });
 
 test('leaderboard returns registered players', async () => {

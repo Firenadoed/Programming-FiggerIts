@@ -1157,7 +1157,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
 document.addEventListener('DOMContentLoaded', async function() {
     try {
-        // Session lives in the httpOnly cookie; validate it directly.
+        // Session lives in the httpOnly cookie; the readable authSession
+        // marker tells us one likely exists, so first visits skip the
+        // validate call instead of logging a doomed 401.
+        if (!/(^|;\s*)authSession=1(;|$)/.test(document.cookie)) {
+            throw new Error('No active session');
+        }
         const res = await fetch('/api/auth/validate');
         if (!res.ok) throw new Error('No active session');
 
@@ -1182,6 +1187,34 @@ document.addEventListener('DOMContentLoaded', async function() {
         button.addEventListener('mouseover', () => { hoverSound.play(); });
         button.addEventListener('click', buttonclicksound);
     });
+});
+
+// ==================== ACTION BINDINGS (replaces inline onclick handlers) ====================
+// Inline event handlers are blocked by the Content Security Policy
+// (script-src-attr 'none'), so buttons declare data-action and are bound here.
+const clickActions = {
+    startGame,
+    startnext,
+    restart,
+    mainmenus,
+    showleaderboard,
+    closetab,
+    findmatch,
+    dcmatch,
+    changedata,
+    showlogin,
+    showregister,
+    logout: forceLogout,
+};
+
+document.querySelectorAll('[data-action]').forEach(el => {
+    const action = clickActions[el.dataset.action];
+    if (action) {
+        el.addEventListener('click', e => {
+            e.preventDefault();
+            action();
+        });
+    }
 });
 
 // ==================== EXPOSE FUNCTIONS TO HTML ====================

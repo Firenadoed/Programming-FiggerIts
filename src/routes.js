@@ -103,6 +103,15 @@ function registerRoutes(app) {
                 maxAge: 24 * 60 * 60 * 1000,
                 path: '/',
             });
+            // Readable marker so the client knows a session likely exists
+            // and only then calls /api/auth/validate (avoids a doomed 401
+            // request + console noise on every first visit).
+            res.cookie('authSession', '1', {
+                sameSite: 'lax',
+                secure: process.env.NODE_ENV === 'production',
+                maxAge: 24 * 60 * 60 * 1000,
+                path: '/',
+            });
 
             res.json({
                 success: true,
@@ -118,6 +127,7 @@ function registerRoutes(app) {
 
     app.post('/logout', (req, res) => {
         res.clearCookie('authToken', { path: '/' });
+        res.clearCookie('authSession', { path: '/' });
         res.json({ success: true });
     });
 

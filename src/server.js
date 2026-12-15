@@ -30,7 +30,30 @@ function start(portOverride) {
     const httpServer = require('node:http').createServer(app);
     const io = initSocket(httpServer, CLIENT_ORIGIN);
 
-    app.use(helmet());
+    // CSP: no inline event handlers (script-src-attr 'none') — buttons bind
+    // via data-action in index.js. Inline style attributes in the static
+    // HTML (display:none toggles) keep style-src-attr 'unsafe-inline'.
+    // connect-src allows the same-origin Socket.IO websocket.
+    app.use(
+        helmet({
+            contentSecurityPolicy: {
+                directives: {
+                    defaultSrc: ["'self'"],
+                    scriptSrc: ["'self'"],
+                    scriptSrcAttr: ["'none'"],
+                    styleSrc: ["'self'", "'unsafe-inline'"],
+                    styleSrcAttr: ["'unsafe-inline'"],
+                    imgSrc: ["'self'", 'data:'],
+                    connectSrc: ["'self'", 'ws:', 'wss:'],
+                    fontSrc: ["'self'"],
+                    objectSrc: ["'none'"],
+                    baseUri: ["'self'"],
+                    formAction: ["'self'"],
+                    frameAncestors: ["'self'"],
+                },
+            },
+        })
+    );
     app.use(express.json());
     // Cache static assets (images/sounds/fonts) for a day; HTML stays fresh.
     app.use(

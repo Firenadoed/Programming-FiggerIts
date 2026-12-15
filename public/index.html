@@ -22,7 +22,7 @@
         <br>
         <button type="submit" class="login-buttons" id="login">Login</button>
         <h1 id="registertext">Don't have an Account?</h1>
-        <button type="button" class="login-buttons" id="registergoto" onclick="showregister()">Register</button>
+        <button type="button" class="login-buttons" id="registergoto" data-action="showregister">Register</button>
     </form>
 
     <!-- Register Form -->
@@ -37,7 +37,7 @@
         <br>
         <button type="submit" class="login-buttons" id="register">Register</button>
         <h1 id="registertext">Already have an account?</h1>
-        <button type="button" class="login-buttons" id="logingoto" onclick="showlogin()">Login</button>
+        <button type="button" class="login-buttons" id="logingoto" data-action="showlogin">Login</button>
     </form>
 
 </div>
@@ -51,7 +51,7 @@
     <!-- Matchmaking UI -->
     <h1 id="findtext" class="findmatch" style="display: none;">FINDING MATCH</h1>
     <img id="loading" class="findmatch" style="display: none;" src="images/loading.gif" alt="Loading">
-    <button id="goback" style="display: none;" onclick="mainmenus()">Go Back</button>
+    <button id="goback" style="display: none;" data-action="mainmenus">Go Back</button>
 
     <!-- Main Menu -->
     <div class="mainmenu">
@@ -67,11 +67,11 @@
         <img id="logo" src="images/logo.png" alt="Logo">
         
         <div class="buttoncase">
-            <button class="buttons" onclick="startGame()">Start</button>
-            <button class="buttons" onclick="findmatch()">Multiplayer</button>
-            <button class="buttons" onclick="showleaderboard()">Leaderboard</button>
+            <button class="buttons" data-action="startGame">Start</button>
+            <button class="buttons" data-action="findmatch">Multiplayer</button>
+            <button class="buttons" data-action="showleaderboard">Leaderboard</button>
             <!-- ✅ FIXED: Added type="button" and return false -->
-            <button type="button" class="buttons" onclick="logout(); return false;">Logout</button>
+            <button type="button" class="buttons" data-action="logout">Logout</button>
         </div>
     </div>
 
@@ -99,7 +99,7 @@
     <div class="success" style="display: none;">
         <h1 class="SuccessPhrase"></h1>
         <div class="explanationbox"></div>
-        <button class="nextlevel" onclick="startnext()">NEXT LEVEL</button>
+        <button class="nextlevel" data-action="startnext">NEXT LEVEL</button>
     </div>
 
     <!-- Win Screen -->
@@ -107,7 +107,7 @@
         <h1 class="wintext">You Won!</h1>
         <p id="winPhrase"></p>
         <p id="winTime"></p>
-        <button class="resultbtn" onclick="mainmenus()">Main Menu</button>
+        <button class="resultbtn" data-action="mainmenus">Main Menu</button>
     </div>
 
     <!-- Loss Screen -->
@@ -115,7 +115,7 @@
         <h1 class="lostext">You Lost!</h1>
         <p id="lossPhrase"></p>
         <p id="lossWinner"></p>
-        <button class="resultbtn" onclick="mainmenus()">Main Menu</button>
+        <button class="resultbtn" data-action="mainmenus">Main Menu</button>
     </div>
 
     <!-- Game End / Complete -->
@@ -123,7 +123,7 @@
         <div class="gameend">
             <h1 id="gratstext">Congrats</h1>
             <img id="successpic" src="images/success.gif" alt="Success">
-            <button id="menubtn2" onclick="mainmenus()">Main Menu</button>
+            <button id="menubtn2" data-action="mainmenus">Main Menu</button>
         </div>
     </div>
 
@@ -133,8 +133,8 @@
             <h1>Game Over</h1>
             <p id="gameOverPhrase"></p>
             <img id="lostpic" src="images/sad.jpg" alt="Lost">
-            <button id="startagane" onclick="restart()">Restart</button>
-            <button id="menubtn" onclick="mainmenus()">Main Menu</button>
+            <button id="startagane" data-action="restart">Restart</button>
+            <button id="menubtn" data-action="mainmenus">Main Menu</button>
         </div>
     </div>
 
@@ -156,8 +156,8 @@
         <div class="top10" id="top9"></div>
         <div class="top10" id="top10"></div>
 
-        <div class="buttons2" id="databtn" onclick="changedata()">BEST TIME</div>
-        <button class="buttons2" onclick="mainmenus()">MAIN MENU</button>
+        <div class="buttons2" id="databtn" data-action="changedata">BEST TIME</div>
+        <button class="buttons2" data-action="mainmenus">MAIN MENU</button>
     </div>
 
 </div>
