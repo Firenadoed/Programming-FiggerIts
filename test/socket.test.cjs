@@ -96,13 +96,17 @@ test('multiplayer: matchmaking pairs two clients and a solved phrase produces wi
         const winnerPromise = waitFor(c1, 'winner', 15000);
         const loserPromise = waitFor(c2, 'loser', 15000);
 
-        // Guess A-Z; multiplayer has no hearts, so the full alphabet solves it.
-        for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
-            const resultPromise = waitFor(c1, 'guess_result', 3000).catch(() => null);
-            c1.emit('multiplayer_guess', { gameId: m1.gameId, letter });
-            const result = await resultPromise;
-            assert.ok(result, `no guess_result for ${letter}`);
-            if (result.completed) break;
+        // The server validates each guess against its specific tile, so
+        // sweep letters per tile (frequency order) until each one hits.
+        const tiles = [...new Set(m1.positionNumbers.filter(n => n > 0))];
+        for (const tile of tiles) {
+            for (const letter of 'ETAOINSHRDLUCMFWYPVBGKJQXZ') {
+                const resultPromise = waitFor(c1, 'guess_result', 3000).catch(() => null);
+                c1.emit('multiplayer_guess', { gameId: m1.gameId, letter, tileNumber: tile });
+                const result = await resultPromise;
+                assert.ok(result, `no guess_result for tile ${tile} letter ${letter}`);
+                if (result.correct) break;
+            }
         }
 
         const [win, lose] = await Promise.all([winnerPromise, loserPromise]);

@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const logger = require('./logger');
 const { JWT_SECRET } = require('./config');
 const { User, Message } = require('./models');
-const { getPhraseForLevel, getPositionNumbers, getSpacePositions, formatTime, generateSessionId } = require('./gameLogic');
+const { getPhraseForLevel, getPositionNumbers, getSpacePositions, formatTime, generateSessionId, generateLettermap } = require('./gameLogic');
 const { getHintsForPhrase, formatHintsForClient } = require('./hints');
 const { tokenFromCookieHeader } = require('./auth');
 
@@ -104,7 +104,7 @@ function initSocket(httpServer, corsOrigin) {
         });
     
         socket.on('multiplayer_guess', async (data) => {
-            const { gameId, letter } = data;
+            const { gameId, letter, tileNumber } = data;
             const game = activeMultiplayerGames.get(gameId);
         
             if (!game || game.finished) {
@@ -134,39 +134,63 @@ function initSocket(httpServer, corsOrigin) {
                 socket.emit('guess_result', { correct: false, letter: normalizedLetter, message: 'Invalid letter' });
                 return;
             }
-            if (player.guessedLetters.includes(normalizedLetter)) {
+
+            // Validate against the specific tile entered (see /api/game/guess).
+            const phrase = game.phrase;
+            const letterByTile = Object.fromEntries(
+                Object.entries(generateLettermap(phrase)).map(([ch, num]) => [num, ch])
+            );
+            const tile = Number(tileNumber);
+            const expectedLetter = letterByTile[tile];
+            if (!expectedLetter) {
+                socket.emit('guess_result', { correct: false, letter: normalizedLetter, message: 'Invalid tile' });
+                return;
+            }
+
+            const positions = [];
+            for (let i = 0; i < phrase.length; i++) {
+                if (phrase[i].toUpperCase() === expectedLetter) {
+                    positions.push(i);
+                }
+            }
+
+            player.attempts = player.attempts || [];
+            const attemptKey = `${tile}:${normalizedLetter}`;
+
+            if (normalizedLetter === expectedLetter && player.guessedLetters.includes(normalizedLetter)) {
                 socket.emit('guess_result', {
-                    correct: game.phrase.toUpperCase().includes(normalizedLetter),
+                    correct: true,
+                    alreadyGuessed: true,
+                    letter: normalizedLetter,
+                    positions,
+                    message: 'Tile already solved'
+                });
+                return;
+            }
+
+            if (player.attempts.includes(attemptKey)) {
+                socket.emit('guess_result', {
+                    correct: false,
                     alreadyGuessed: true,
                     letter: normalizedLetter,
                     positions: [],
-                    message: 'Already guessed'
+                    message: 'Already tried this letter on this tile'
                 });
                 return;
             }
-        
-            const phrase = game.phrase;
-            const positions = [];
-            let correct = false;
-        
-            for (let i = 0; i < phrase.length; i++) {
-                if (phrase[i].toUpperCase() === normalizedLetter) {
-                    positions.push(i);
-                    correct = true;
-                }
-            }
-        
-            if (!correct) {
-                player.guessedLetters.push(normalizedLetter);
+
+            if (normalizedLetter !== expectedLetter) {
+                player.attempts.push(attemptKey);
                 socket.emit('guess_result', {
                     correct: false,
                     letter: normalizedLetter,
-                    message: 'Wrong letter!'
+                    message: 'Wrong letter for this tile!'
                 });
                 return;
             }
-        
+
             player.guessedLetters.push(normalizedLetter);
+            player.attempts.push(attemptKey);
             player.progress += positions.length;
         
             const totalLetters = phrase.replace(/ /g, '').length;

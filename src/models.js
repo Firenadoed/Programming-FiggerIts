@@ -21,6 +21,7 @@ const GameSessionSchema = new mongoose.Schema({
     currentPhrase: String,
     currentExplanation: String,
     guessedLetters: [String],
+    attemptedGuesses: [String],
     usedPhrases: [String],
     startTime: Date,
     lastActivity: Date,

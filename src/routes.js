@@ -5,7 +5,7 @@ const logger = require('./logger');
 const { JWT_SECRET } = require('./config');
 const { verifyToken } = require('./auth');
 const { User, GameSession, Message } = require('./models');
-const { getPhraseForLevel, getPositionNumbers, getSpacePositions, formatTime, timeToSeconds, isLevelSolved, generateSessionId } = require('./gameLogic');
+const { getPhraseForLevel, getPositionNumbers, getSpacePositions, formatTime, timeToSeconds, isLevelSolved, generateSessionId, generateLettermap } = require('./gameLogic');
 const { getHintsForPhrase, formatHintsForClient, getHintStatus } = require('./hints');
 
 // Precomputed bcrypt hash of a random throwaway password. Login compares
@@ -195,7 +195,7 @@ function registerRoutes(app) {
 
     app.post('/api/game/guess', verifyToken, async (req, res) => {
         try {
-            const { sessionId, letter } = req.body;
+            const { sessionId, letter, tileNumber } = req.body;
             const username = req.user.username;
         
             if (!sessionId || !letter) {
@@ -220,30 +220,59 @@ function registerRoutes(app) {
             if (!/^[A-Z]$/.test(normalizedLetter)) {
                 return res.status(400).json({ error: 'Letter must be a single A-Z character' });
             }
-            const phrase = session.currentPhrase;
 
-            if (session.guessedLetters.includes(normalizedLetter)) {
+            // Guesses are validated for the specific tile entered, not just
+            // "letter exists somewhere in the phrase" — otherwise a letter
+            // that's correct elsewhere would be stamped onto this tile.
+            const phrase = session.currentPhrase;
+            const letterByTile = Object.fromEntries(
+                Object.entries(generateLettermap(phrase)).map(([ch, num]) => [num, ch])
+            );
+            const tile = Number(tileNumber);
+            const expectedLetter = letterByTile[tile];
+            if (!expectedLetter) {
+                return res.status(400).json({ error: 'Invalid tileNumber' });
+            }
+
+            const positions = [];
+            for (let i = 0; i < phrase.length; i++) {
+                if (phrase[i].toUpperCase() === expectedLetter) {
+                    positions.push(i);
+                }
+            }
+
+            session.attemptedGuesses = session.attemptedGuesses || [];
+            const attemptKey = `${tile}:${normalizedLetter}`;
+
+            // Already solved this tile (letter was guessed correctly for it).
+            if (normalizedLetter === expectedLetter && session.guessedLetters.includes(normalizedLetter)) {
                 return res.json({
-                    correct: phrase.toUpperCase().includes(normalizedLetter),
+                    correct: true,
+                    alreadyGuessed: true,
+                    hearts: session.hearts,
+                    score: session.score,
+                    gameOver: false,
+                    positions,
+                    levelComplete: isLevelSolved(session),
+                    message: 'Tile already solved'
+                });
+            }
+
+            // Same wrong letter tried on this tile before — don't drain hearts again.
+            if (session.attemptedGuesses.includes(attemptKey)) {
+                return res.json({
+                    correct: false,
                     alreadyGuessed: true,
                     hearts: session.hearts,
                     score: session.score,
                     gameOver: false,
                     positions: [],
-                    message: 'Already guessed this letter'
+                    message: 'Already tried this letter on this tile'
                 });
             }
-        
-            const positions = [];
-            for (let i = 0; i < phrase.length; i++) {
-                if (phrase[i].toUpperCase() === normalizedLetter) {
-                    positions.push(i);
-                }
-            }
-        
-            if (positions.length === 0) {
-                // Record wrong guesses too, so they can't be spammed to drain hearts repeatedly.
-                session.guessedLetters.push(normalizedLetter);
+
+            if (normalizedLetter !== expectedLetter) {
+                session.attemptedGuesses.push(attemptKey);
                 session.hearts--;
                 session.lastActivity = new Date();
                 await session.save();
@@ -268,6 +297,7 @@ function registerRoutes(app) {
             }
         
             session.guessedLetters.push(normalizedLetter);
+            session.attemptedGuesses.push(attemptKey);
             session.score += 10 * positions.length;
             session.lastActivity = new Date();
             await session.save();
@@ -360,6 +390,7 @@ function registerRoutes(app) {
             session.currentPhrase = nextPhrase.phrase;
             session.currentExplanation = nextPhrase.explanation;
             session.guessedLetters = [];
+            session.attemptedGuesses = [];
             session.usedPhrases = [...usedPhrases, nextPhrase.phrase];
             session.lastActivity = new Date();
             await session.save();

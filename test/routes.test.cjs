@@ -8,6 +8,7 @@ process.env.PORT = '0';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { install } = require('./helpers/fakeMongoose.cjs');
+const { generateLettermap } = require('../src/gameLogic');
 
 const stores = install();
 const { start } = require('../src/server');
@@ -125,19 +126,33 @@ test('wrong guesses cost one heart; repeats are free', async () => {
     const letters = new Set(doc.currentPhrase.replace(/[^a-zA-Z]/g, '').toUpperCase());
     const wrong = ['Z', 'X', 'Q', 'J'].find(L => !letters.has(L));
 
-    let res = await post('/api/game/guess', { sessionId, letter: wrong }, auth);
+    let res = await post('/api/game/guess', { sessionId, letter: wrong, tileNumber: 1 }, auth);
     let g = await res.json();
     assert.equal(g.correct, false);
     assert.equal(g.hearts, 4);
 
-    res = await post('/api/game/guess', { sessionId, letter: wrong }, auth);
+    res = await post('/api/game/guess', { sessionId, letter: wrong, tileNumber: 1 }, auth);
     g = await res.json();
     assert.equal(g.alreadyGuessed, true);
     assert.equal(g.hearts, 4);
 });
 
+test('a letter that is in the phrase but wrong for this tile is rejected', async () => {
+    const doc = stores.get('GameSession').store.find(d => d.sessionId === sessionId);
+    const lettermap = generateLettermap(doc.currentPhrase);
+    const byTile = Object.fromEntries(Object.entries(lettermap).map(([ch, num]) => [num, ch]));
+    const expectedForTile1 = byTile[1];
+    const otherLetter = Object.keys(lettermap).find(L => L !== expectedForTile1);
+    assert.ok(otherLetter, 'phrase needs at least two distinct letters');
+
+    const res = await post('/api/game/guess', { sessionId, letter: otherLetter, tileNumber: 1 }, auth);
+    const g = await res.json();
+    assert.equal(g.correct, false, `${otherLetter} must not be accepted for tile 1 (expected ${expectedForTile1})`);
+    assert.equal(g.hearts, 3);
+});
+
 test('invalid letters are rejected', async () => {
-    const res = await post('/api/game/guess', { sessionId, letter: 'AB' }, auth);
+    const res = await post('/api/game/guess', { sessionId, letter: 'AB', tileNumber: 1 }, auth);
     assert.equal(res.status, 400);
 });
 
@@ -145,9 +160,10 @@ test('solving via guesses unlocks completion exactly once', async () => {
     const doc = stores.get('GameSession').store.find(d => d.sessionId === sessionId);
     const phraseLetters = [...new Set(doc.currentPhrase.replace(/[^a-zA-Z]/g, '').toUpperCase())];
 
+    const lettermap = generateLettermap(doc.currentPhrase);
     let solved = false;
     for (const L of phraseLetters) {
-        const res = await post('/api/game/guess', { sessionId, letter: L }, auth);
+        const res = await post('/api/game/guess', { sessionId, letter: L, tileNumber: lettermap[L] }, auth);
         const g = await res.json();
         assert.equal(g.correct, true, `letter ${L} should be correct`);
         assert.ok(Array.isArray(g.positions) && g.positions.length > 0);

@@ -44,17 +44,18 @@ function announce(message) {
 }
 
 // Server-authoritative guessing: the server checks the letter and owns hearts/score.
-async function submitGuess(letter) {
+async function submitGuess(letter, tileNumber) {
     if (isMultiplayer) {
-        if (socket) socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter });
+        if (socket) socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter, tileNumber: Number(tileNumber) });
         return null; // resolved asynchronously by the guess_result handler
     }
     try {
         // Auth rides in the httpOnly cookie set by /login (sent automatically same-origin).
+        // tileNumber tells the server which tile this letter is claimed for.
         const response = await fetch('/api/game/guess', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sessionId: gameSessionId, letter })
+            body: JSON.stringify({ sessionId: gameSessionId, letter, tileNumber: Number(tileNumber) })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Guess failed');
@@ -185,11 +186,11 @@ function createBoxes() {
 
                 if (isMultiplayer) {
                     pendingGuessInput = input;
-                    socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter: value });
+                    socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter: value, tileNumber: Number(number) });
                     return; // guess_result handler completes this
                 }
 
-                const result = await submitGuess(value);
+                const result = await submitGuess(value, number);
                 if (!result) {
                     input.disabled = false;
                     input.value = '';
@@ -340,11 +341,11 @@ function createHintsForPhrase() {
 
                     if (isMultiplayer) {
                         pendingGuessInput = input;
-                        socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter: value });
+                        socket.emit('multiplayer_guess', { gameId: multiplayerGameId, letter: value, tileNumber: Number(number) });
                         return;
                     }
 
-                    const result = await submitGuess(value);
+                    const result = await submitGuess(value, number);
                     if (!result) {
                         input.disabled = false;
                         input.value = '';
