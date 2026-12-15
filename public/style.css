@@ -1607,3 +1607,85 @@ body {
         --text-tile-hint: 15px;
     }
 }
+
+/* ============================================================
+   VISUAL PASS — visible modernization on the same identity:
+   elevated rounded panels, filled primary actions, depth in
+   the brand background, and the pixel font actually loaded.
+   ============================================================ */
+
+body {
+    background: linear-gradient(180deg, var(--color-brand-surface), var(--color-brand-surface-dark));
+}
+
+#loginform,
+#registerform {
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, rgba(0, 0, 0, 0.84), rgba(0, 0, 0, 0.64));
+    box-shadow: var(--shadow-board);
+    padding: var(--space-8) var(--space-6);
+    gap: var(--space-2);
+    backdrop-filter: blur(2px);
+}
+
+#loginform h1,
+#registerform h1 {
+    font-family: var(--font-display);
+    font-size: var(--text-display);
+    letter-spacing: 1px;
+    margin-bottom: var(--space-5);
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+#registertext {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--color-text-muted);
+    margin-top: var(--space-2);
+}
+
+.login-input {
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.18);
+    margin: var(--space-2) 0;
+    transition: outline-color var(--motion-fast) var(--motion-ease),
+                box-shadow var(--motion-fast) var(--motion-ease);
+}
+
+.login-input:focus {
+    outline: 3px solid var(--color-brand-accent);
+    outline-offset: 2px;
+}
+
+/* Primary actions read as filled; secondary stay outline. Hover no
+   longer changes button width (layout shift). */
+.login-buttons:hover {
+    width: 150px;
+}
+
+#login,
+#register {
+    background-color: var(--color-brand-accent);
+    border: 2px solid rgba(0, 0, 0, 0.15);
+    color: var(--color-text);
+    box-shadow: var(--shadow-card);
+}
+
+#login:hover,
+#register:hover {
+    background-color: var(--color-correct);
+    color: var(--color-text);
+    width: 150px;
+    border-color: rgba(0, 0, 0, 0.25);
+}
+
+.error {
+    color: var(--color-error);
+    font-family: var(--font-body);
+}
+
+#muteToggle {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+}
