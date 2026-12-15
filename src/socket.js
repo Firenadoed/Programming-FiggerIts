@@ -29,7 +29,7 @@ function initSocket(httpServer, corsOrigin) {
 
             socket.user = decoded;
             next();
-        } catch (error) {
+        } catch {
             return next(new Error("Invalid token"));
         }
     });

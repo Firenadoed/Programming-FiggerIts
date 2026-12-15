@@ -1,14 +1,10 @@
 // ==================== CONFIGURATION ====================
 
-const API_URL = window.location.origin;
 let authToken = null;
 let loggedUser = null;
 let gameSessionId = null;
 let currentLevel = 1;
 let currentHearts = 5;
-let guessedLetters = [];
-let currentPhraseLength = 0;
-let currentSpaces = [];
 let timerInterval = null;
 let formattedTime = '00:00';
 let seconds = 0;
@@ -25,9 +21,6 @@ const fullcontainer = document.querySelector('.fullcontainer');
 const container = document.querySelector('.container');
 const factcont = document.querySelector('.factcontainer');
 const hintcont = document.querySelector('.hintcontainer');
-const successcont = document.querySelector('.success');
-const SuccessPhrase = document.querySelector('.SuccessPhrase');
-const explanationbox = document.querySelector('.explanationbox');
 const bodydiags = document.getElementById('bodydiags');
 const headtext = document.getElementById('leveltext');
 const unclickable2 = document.querySelector('.unclickable2');
@@ -40,10 +33,7 @@ const bgmusic = document.getElementById('bgmusic');
 
 // ==================== HINT SYSTEM ====================
 
-var hintword = [];
-var usedHintWords = [];
 var positionNumbers = []; // per-position tile numbers from the server; the phrase itself is never sent to the client
-var hintsLoaded = false;
 var currentHints = [];
 var pendingGuessInput = null; // multiplayer input awaiting a guess_result
 
@@ -192,7 +182,7 @@ function createBoxes() {
                 e.stopPropagation();
             });
             
-            input.addEventListener('input', async function(e) {
+            input.addEventListener('input', async function() {
                 const input = this;
                 const value = input.value.toUpperCase();
                 const number = input.dataset.number;
@@ -290,8 +280,6 @@ function createHintsForPhrase() {
     }
 
     const data = { hints: currentHints };
-    hintword = currentHints;
-    
     const title = document.createElement('h3');
     title.textContent = '💡 Solve the Hints';
     title.className = 'hint-title';
@@ -348,7 +336,7 @@ function createHintsForPhrase() {
                     e.stopPropagation();
                 });
                 
-                box.addEventListener('input', async function(e) {
+                box.addEventListener('input', async function() {
                     const input = this;
                     const value = input.value.toUpperCase();
                     const number = input.dataset.number;
@@ -478,8 +466,6 @@ async function completeLevel() {
                 showGameComplete(data.score, data.timeTaken, data.explanation);
             } else {
                 if (data.positionNumbers) positionNumbers = data.positionNumbers;
-                if (data.phraseLength) currentPhraseLength = data.phraseLength;
-                if (data.spaces) currentSpaces = data.spaces;
                 if (data.hints) currentHints = data.hints;
                 if (data.nextLevel) currentLevel = data.nextLevel;
                 if (data.hearts !== undefined) currentHearts = data.hearts;
@@ -550,8 +536,6 @@ function initializeSocket() {
         opponentName = data.opponentname;
         multiplayerGameId = data.gameId;
         isMultiplayer = true;
-        currentPhraseLength = data.phraseLength;
-        currentSpaces = data.spaces;
         positionNumbers = data.positionNumbers || [];
         currentHints = data.hints || [];
         document.getElementById('findtext').style.display = 'none';
@@ -644,7 +628,7 @@ document.getElementById('registerform').addEventListener('submit', async (e) => 
             alert('Registration successful!');
             showlogin();
         }
-    } catch (err) {
+    } catch {
         passwordErrorDiv.textContent = 'An unexpected error occurred';
     }
 });
@@ -723,9 +707,6 @@ async function startGame() {
         gameSessionId = data.sessionId;
         currentLevel = data.level;
         currentHearts = data.hearts;
-        currentPhraseLength = data.phraseLength;
-        currentSpaces = data.spaces;
-        guessedLetters = [];
         isMultiplayer = false;
         
         if (data.positionNumbers) positionNumbers = data.positionNumbers;
@@ -805,7 +786,7 @@ function showGameOver(phrase, explanation) {
     gameover.style.display = 'block';
     document.querySelector('.gamecontainers').style.display = 'none';
     const gameOverPhrase = document.getElementById('gameOverPhrase');
-    if (gameOverPhrase) gameOverPhrase.textContent = 'The phrase was: ' + phrase;
+    if (gameOverPhrase) gameOverPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '');
     stopTimer();
     gameoversound();
     bgmusic.pause();
@@ -928,13 +909,13 @@ function padNumber(number) {
 // ==================== AUDIO FUNCTIONS ====================
 
 function pressSound() {
-    try { const audio = new Audio('sounds/press.wav'); audio.play(); } catch (e) {}
+    try { const audio = new Audio('sounds/press.wav'); audio.play(); } catch {}
 }
 function wrongSound() {
-    try { const audio = new Audio('sounds/wrong.wav'); audio.play(); } catch (e) {}
+    try { const audio = new Audio('sounds/wrong.wav'); audio.play(); } catch {}
 }
 function successSound() {
-    try { const audio = new Audio('sounds/success.wav'); audio.play(); } catch (e) {}
+    try { const audio = new Audio('sounds/success.wav'); audio.play(); } catch {}
 }
 function gameoversound() {
     try { 
@@ -942,13 +923,13 @@ function gameoversound() {
         audio.volume = 0.3;
         audio.loop = true;
         audio.play();
-    } catch (e) {}
+    } catch {}
 }
 function playCompleteAudio() {
-    try { const audio = new Audio('sounds/complete.mp3'); audio.play(); } catch (e) {}
+    try { const audio = new Audio('sounds/complete.mp3'); audio.play(); } catch {}
 }
 function buttonclicksound() {
-    try { const audio = new Audio('sounds/btnclick.wav'); audio.play(); } catch (e) {}
+    try { const audio = new Audio('sounds/btnclick.wav'); audio.play(); } catch {}
 }
 
 // ==================== UI FUNCTIONS ====================
@@ -1137,9 +1118,6 @@ function forceLogout() {
 
     console.log('✅ Logged out successfully');
 }
-
-// Alias for backward compatibility
-const logout = forceLogout;
 
 // ==================== MUSIC CONTROLS ====================
 
