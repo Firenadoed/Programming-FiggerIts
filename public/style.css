@@ -2684,3 +2684,101 @@ body::before {
         margin: var(--space-4) auto 0;
     }
 }
+
+/* ============================================================
+   MENU v6 — modern game-menu pattern (Unity UI guide):
+   center stays clear, primary action biggest/brighter,
+   secondary info at the edges, chat docked compact at a corner.
+   ============================================================ */
+
+@media (min-width: 901px) {
+    .mainmenu {
+        grid-template-columns: minmax(280px, 360px) 1fr;
+        grid-template-areas:
+            "logo chat"
+            "buttons chat";
+        justify-content: flex-start;
+        align-content: start;
+        padding-top: var(--space-10);
+    }
+
+    /* Primary CTA: filled pill, larger than the text links */
+    .buttoncase .buttons:first-child {
+        background: linear-gradient(180deg, var(--color-accent-hi), var(--color-accent-lo));
+        border: 2px solid rgba(0, 0, 0, 0.35);
+        border-radius: var(--radius-pill);
+        box-shadow: var(--bevel-hi), var(--bevel-lo), 0 6px 0 rgba(0, 0, 0, 0.4), var(--glow-accent);
+        padding: var(--space-3) var(--space-6);
+        margin-bottom: var(--space-3);
+        color: var(--color-text);
+        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+        width: auto;
+    }
+
+    .buttoncase .buttons:first-child:hover {
+        filter: brightness(1.12);
+        border-color: rgba(255, 255, 255, 0.6);
+        transform: translateY(-2px);
+    }
+
+    .buttoncase .buttons:first-child::before {
+        display: none;
+    }
+
+    /* Secondary items: larger text links with breathing room */
+    .buttoncase .buttons:not(:first-child):not(:last-child) {
+        font-size: 24px;
+        padding: var(--space-3);
+    }
+
+    /* Chat docks compact in the bottom-right corner instead of
+       dominating the center of the screen. */
+    .textbox {
+        position: fixed;
+        right: var(--space-6);
+        bottom: var(--space-6);
+        top: auto;
+        left: auto;
+        transform: none;
+        width: 350px;
+        height: 250px;
+        z-index: 40;
+    }
+
+    .textbox label {
+        font-size: var(--text-small);
+        letter-spacing: 2px;
+        padding-top: var(--space-2);
+    }
+
+    /* Logout clears the viewport edge and the chat dock */
+    .buttoncase .buttons:last-child {
+        bottom: calc(var(--space-6) + 6px);
+    }
+}
+
+/* Tone the diagonal stripes down so they support, not shout */
+.diagonal,
+.diagonal2,
+.diagonal3 {
+    opacity: 0.55;
+}
+
+@media (max-width: 900px) {
+    .textbox {
+        position: relative;
+        right: auto;
+        bottom: auto;
+        width: min(560px, 100%);
+        height: 300px;
+    }
+
+    .buttoncase .buttons:first-child {
+        background: linear-gradient(180deg, var(--color-accent-hi), var(--color-accent-lo));
+        border: 2px solid rgba(0, 0, 0, 0.35);
+        border-radius: var(--radius-pill);
+        box-shadow: var(--bevel-hi), var(--bevel-lo), 0 6px 0 rgba(0, 0, 0, 0.4), var(--glow-accent);
+        padding: var(--space-3) var(--space-6);
+        color: var(--color-text);
+    }
+}
