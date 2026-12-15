@@ -1689,3 +1689,571 @@ body {
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-card);
 }
+
+/* ============================================================
+   MODERN GAME UI LAYER
+   Same identity (brand blue/green, pixel type, robot, diagonals,
+   sounds) executed like a current arcade/HUD interface:
+   dark abyss depth, glass panels, neon-accent trim, beveled
+   chunky controls, glowing state feedback. No layout/flow or
+   gameplay changes — cascade overrides only.
+   ============================================================ */
+
+:root {
+    --color-abyss: #04222e;
+    --color-deep: #07384a;
+    --color-panel-hi: rgba(10, 52, 66, 0.92);
+    --color-panel-lo: rgba(3, 24, 33, 0.94);
+    --color-accent-hi: #67d16e;
+    --color-accent-lo: #2e7d32;
+    --glow-accent: 0 0 18px rgba(76, 175, 80, 0.55);
+    --glow-brand: 0 0 26px rgba(37, 150, 190, 0.45);
+    --bevel-hi: inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    --bevel-lo: inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* --- World background: abyss depth under everything --- */
+body {
+    background: linear-gradient(180deg, var(--color-deep) 0%, var(--color-brand-surface) 55%, var(--color-abyss) 140%);
+}
+
+/* Subtle CRT/grid scanlines over the world (non-interactive) */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px);
+}
+
+/* --- Glass panels (login, chat, modals, leaderboard cards) --- */
+#loginform,
+#registerform,
+.textbox,
+.success,
+#gameover,
+.gameend,
+.top10 {
+    background: linear-gradient(165deg, var(--color-panel-hi), var(--color-panel-lo));
+    border: 1px solid var(--color-border-soft);
+    border-top: 3px solid var(--color-brand-accent);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-board), var(--bevel-hi);
+}
+
+.success,
+#gameover,
+.gameend {
+    padding: var(--space-6);
+}
+
+/* --- Arcade buttons: beveled, glowing, no size-jump on hover --- */
+.buttons,
+.login-buttons,
+.buttons2,
+.resultbtn,
+.nextlevel,
+#sendButton,
+#goback,
+#menubtn,
+#menubtn2,
+#startagane {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.22)), var(--color-panel-lo);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: var(--radius-md);
+    box-shadow: var(--bevel-lo), 0 6px 0 rgba(0, 0, 0, 0.35), var(--shadow-card);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+    transition: transform var(--motion-fast) var(--motion-ease),
+                box-shadow var(--motion-fast) var(--motion-ease),
+                border-color var(--motion-fast) var(--motion-ease),
+                filter var(--motion-fast) var(--motion-ease);
+}
+
+.buttons:hover,
+.login-buttons:hover,
+.buttons2:hover,
+.resultbtn:hover,
+.nextlevel:hover,
+#sendButton:hover,
+#goback:hover {
+    width: auto;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.12)), var(--color-panel-lo);
+    color: var(--color-text);
+    border-color: var(--color-brand-accent);
+    box-shadow: var(--bevel-lo), 0 8px 0 rgba(0, 0, 0, 0.35), var(--glow-accent);
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+}
+
+.buttons:active,
+.login-buttons:active,
+.buttons2:active,
+.resultbtn:active,
+.nextlevel:active,
+#sendButton:active {
+    transform: translateY(2px);
+    box-shadow: var(--bevel-lo), 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.nextlevel:hover { font-size: 20px; }
+
+/* Primary actions: filled accent gradient with glow */
+#login,
+#register,
+.nextlevel,
+.buttoncase .buttons:first-child {
+    background: linear-gradient(180deg, var(--color-accent-hi), var(--color-accent-lo));
+    border-color: rgba(0, 0, 0, 0.35);
+    box-shadow: var(--bevel-hi), var(--bevel-lo), 0 6px 0 rgba(0, 0, 0, 0.4), var(--glow-accent);
+}
+
+.buttoncase .buttons:first-child:hover {
+    filter: brightness(1.1);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* --- Fields --- */
+.login-input,
+#messageInput {
+    background: rgba(2, 20, 28, 0.85);
+    color: var(--color-text);
+    border: 2px solid var(--color-border-soft);
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.login-input::placeholder,
+#messageInput::placeholder {
+    color: var(--color-text-muted);
+}
+
+.login-input:focus,
+#messageInput:focus {
+    border-color: var(--color-brand-accent);
+    outline: 3px solid var(--color-brand-accent);
+    outline-offset: 1px;
+}
+
+/* --- HUD: level + hearts bar --- */
+#textbg {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-5);
+    background: linear-gradient(180deg, var(--color-panel-hi), var(--color-panel-lo));
+    border-bottom: 3px solid var(--color-brand-accent);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+#leveltext {
+    font-family: var(--font-display);
+    font-size: var(--text-display);
+    letter-spacing: 1px;
+    text-shadow: 0 0 14px var(--glow-brand), 2px 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.heart {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)) saturate(1.15);
+}
+
+/* --- Game board: hero panel over the world --- */
+.factcontainer {
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 38%, rgba(103, 209, 110, 0.14), transparent 70%),
+        transparent;
+}
+
+.containerofinputs {
+    background: linear-gradient(165deg, var(--color-panel-hi), var(--color-panel-lo));
+    border: 1px solid var(--color-border-soft);
+    border-top: 3px solid var(--color-brand-accent);
+    box-shadow: var(--shadow-board), var(--glow-brand);
+    padding: var(--space-5);
+}
+
+/* --- Tiles: chunky slots with depth --- */
+.main-input {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.3)), var(--color-deep);
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.18), 0 4px 0 rgba(0, 0, 0, 0.3);
+    caret-color: var(--color-brand-accent);
+}
+
+.main-input:focus {
+    border-color: var(--color-brand-accent);
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.4), var(--glow-accent);
+}
+
+.hint-input {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.35)), var(--color-panel-lo);
+    border: 2px solid var(--color-border-soft);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+}
+
+.main-input.is-correct,
+.hint-input.is-correct {
+    background: linear-gradient(180deg, var(--color-accent-hi), var(--color-accent-lo));
+    border-color: var(--color-accent-hi);
+    box-shadow: var(--bevel-hi), var(--glow-accent);
+    color: #ffffff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.main-input.is-highlighted,
+.hint-input.is-highlighted {
+    border-color: var(--color-brand-accent);
+    box-shadow: var(--glow-accent);
+}
+
+/* --- Hint deck: recedes under the board (visual hierarchy) --- */
+.hintcontainer {
+    background: linear-gradient(180deg, rgba(3, 24, 33, 0.88), rgba(2, 16, 22, 0.96));
+    border-top: 3px solid var(--color-brand-accent);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
+}
+
+.hint-title {
+    text-shadow: 0 0 12px var(--glow-accent);
+}
+
+.hint-explanation {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--color-text-muted);
+}
+
+/* --- Menu dressing: glowing logo, glass chat --- */
+#logo {
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 22px rgba(76, 175, 80, 0.35));
+}
+
+.textbox label {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    letter-spacing: 1px;
+    text-shadow: 0 0 12px var(--glow-brand);
+}
+
+#messages {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+}
+
+#messages li {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+}
+
+#messages li:nth-child(even) {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+#messageInput {
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    border-right: none;
+}
+
+#sendButton {
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    box-shadow: var(--bevel-lo);
+}
+
+/* --- Modal backdrops & matchmaking --- */
+.unclickable1,
+.unclickable2 {
+    backdrop-filter: blur(3px);
+}
+
+#findtext {
+    font-family: var(--font-display);
+    text-shadow: 0 0 18px var(--glow-accent), 2px 2px 0 rgba(0, 0, 0, 0.6);
+    animation: findtext-pulse 1.2s var(--motion-ease) infinite alternate;
+}
+
+@keyframes findtext-pulse {
+    from { opacity: 0.75; }
+    to { opacity: 1; }
+}
+
+#goback {
+    border-radius: var(--radius-md);
+}
+
+/* --- Leaderboard: podium glow for the top 3 --- */
+.leadtitle,
+.leadtitle2 {
+    text-shadow: 0 0 16px var(--glow-brand), 2px 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+#top1 { box-shadow: 0 0 22px rgba(255, 215, 0, 0.55), var(--shadow-card); }
+#top2 { box-shadow: 0 0 18px rgba(192, 192, 192, 0.5), var(--shadow-card); }
+#top3 { box-shadow: 0 0 18px rgba(205, 127, 50, 0.55), var(--shadow-card); }
+
+.leadname {
+    font-family: var(--font-display);
+    font-size: var(--text-small);
+}
+
+/* --- Mute toggle as a HUD chip --- */
+#muteToggle {
+    background-color: rgba(3, 24, 33, 0.85);
+    border: 2px solid var(--color-border-soft);
+    box-shadow: var(--shadow-card);
+}
+
+/* --- Thin modern scrollbars in scroll regions --- */
+.hintcontainer::-webkit-scrollbar,
+#messages::-webkit-scrollbar,
+.explanationbox::-webkit-scrollbar {
+    width: 8px;
+}
+
+.hintcontainer::-webkit-scrollbar-thumb,
+#messages::-webkit-scrollbar-thumb,
+.explanationbox::-webkit-scrollbar-thumb {
+    background: var(--color-brand-accent);
+    border-radius: var(--radius-pill);
+}
+
+.hintcontainer::-webkit-scrollbar-track,
+#messages::-webkit-scrollbar-track,
+.explanationbox::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+::selection {
+    background: var(--color-brand-accent);
+    color: #ffffff;
+}
+
+/* ============================================================
+   LAYOUT RESTRUCTURE (screens reorganized, flows unchanged)
+   Menu: hero grid (chat | logo+buttons) instead of absolute
+   pixel positions. Game: HUD bar + centered board + hint sheet
+   as one column. Leaderboard: centered stacked cards.
+   ============================================================ */
+
+/* --- Main menu hero grid --- */
+.mainmenu {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(320px, 430px) 1fr;
+    grid-template-areas:
+        "chat logo"
+        "chat buttons";
+    column-gap: var(--space-10);
+    align-items: center;
+    justify-items: center;
+    padding: var(--space-8) var(--space-10);
+}
+
+.textbox {
+    position: relative;
+    transform: none;
+    grid-area: chat;
+    width: 100%;
+    height: min(560px, 78vh);
+}
+
+#logo {
+    position: relative;
+    grid-area: logo;
+    left: auto;
+    top: auto;
+    width: min(340px, 80%);
+    height: auto;
+    justify-self: center;
+    z-index: 5;
+}
+
+.buttoncase {
+    position: relative;
+    grid-area: buttons;
+    left: auto;
+    top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: stretch;
+    z-index: 5;
+}
+
+.buttoncase .buttons {
+    width: min(300px, 70vw);
+    margin-bottom: 0;
+}
+
+#menurobot {
+    display: block;
+    position: absolute;
+    left: var(--space-5);
+    bottom: 0;
+    top: auto;
+    width: 220px;
+    height: auto;
+    opacity: 0.9;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* --- Game screen column: HUD, board, hint sheet --- */
+.factcontainer {
+    height: auto;
+    min-height: 54vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.factcontainer .containerofinputs {
+    align-self: center;
+    margin-top: min(6vh, var(--space-12));
+    margin-bottom: var(--space-6);
+}
+
+.hintcontainer {
+    position: static;
+    height: auto;
+    max-height: 46vh;
+    min-height: 180px;
+}
+
+/* --- Leaderboard: centered stacked cards --- */
+.leaderboardcont {
+    overflow-y: auto;
+    padding: var(--space-8) var(--space-4) var(--space-10);
+    text-align: center;
+}
+
+.leadtitle,
+.leadtitle2 {
+    position: static;
+    transform: none;
+    display: block;
+    margin: 0 auto var(--space-2);
+    text-align: center;
+}
+
+#leadbg {
+    display: none;
+}
+
+.top10 {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: min(440px, 92vw);
+    height: auto;
+    min-height: 76px;
+    margin: var(--space-3) auto;
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+}
+
+.leadname {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    color: var(--color-text);
+}
+
+.rank {
+    position: static;
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+    order: 2;
+}
+
+.ranknum {
+    position: static;
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    color: var(--color-brand-accent);
+    order: 3;
+}
+
+.time {
+    position: static;
+    font-size: var(--text-body);
+    color: var(--color-text-muted);
+    margin-top: var(--space-1);
+}
+
+.leaderboardcont .buttons2 {
+    position: static;
+    left: auto;
+    top: auto;
+    margin: var(--space-4) auto 0;
+}
+
+/* --- Menu becomes one column on smaller screens --- */
+@media (max-width: 900px) {
+    .mainmenu {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "logo"
+            "buttons"
+            "chat";
+        align-content: start;
+        row-gap: var(--space-5);
+        padding: var(--space-5) var(--space-4);
+        overflow-y: auto;
+    }
+
+    #logo { width: 230px; }
+    .textbox { height: 330px; }
+    #menurobot { display: none; }
+    .buttoncase .buttons { width: min(300px, 82vw); }
+
+    .gamecontainers { overflow-y: auto; }
+    .factcontainer { min-height: 42vh; }
+    .hintcontainer { max-height: 48vh; }
+}
+
+@media (max-width: 480px) {
+    .mainmenu { padding: var(--space-4) var(--space-3); }
+    .textbox { height: 300px; }
+}
+
+/* --- Auth panel fit: content-sized height, readable prompt, no label overflow --- */
+#loginform,
+#registerform {
+    height: auto;
+    min-height: 0;
+    width: min(92vw, 500px);
+}
+
+#loginform h1,
+#registerform h1 {
+    line-height: 1.4;
+}
+
+#loginform #registertext {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+}
+
+.login-buttons {
+    font-size: 16px;
+    width: 170px;
+}
+
+.login-buttons:hover,
+#login:hover,
+#register:hover {
+    width: 170px;
+}
+
+.buttons,
+.buttons2 {
+    font-size: 16px;
+}

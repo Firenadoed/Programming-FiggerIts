@@ -695,7 +695,7 @@ document.getElementById('loginform').addEventListener('submit', async (e) => {
 function showgame() {
     fullcontainer.style.display = 'none';
     container.style.display = 'flex';
-    mainmenu.style.display = 'block';
+    mainmenu.style.display = ''; // clear inline so the stylesheet's grid layout applies
 }
 
 // ==================== GAME FUNCTIONS ====================
@@ -995,7 +995,7 @@ function mainmenus() {
     if (endbox) endbox.style.display = 'none';
     if (unclickable2) unclickable2.style.display = 'none';
     if (mainmenu) {
-        mainmenu.style.display = 'block';
+        mainmenu.style.display = ''; // clear inline so the stylesheet's grid layout applies
         mainmenu.style.opacity = 1;
     }
     if (bodydiags) bodydiags.style.display = 'none';
