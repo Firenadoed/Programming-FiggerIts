@@ -2532,3 +2532,20 @@ body::before {
         height: 330px;
     }
 }
+
+/* Menu column pinned to the left edge (reference layout);
+   chat stays centered within its own wider right area. */
+@media (min-width: 901px) {
+    .mainmenu {
+        justify-content: flex-start;
+    }
+
+    #logo {
+        justify-self: start;
+    }
+
+    .buttoncase {
+        justify-self: start;
+        align-items: flex-start;
+    }
+}
