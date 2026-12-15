@@ -2477,3 +2477,58 @@ body::before {
 .buttons2 {
     font-size: 16px;
 }
+
+/* ============================================================
+   MENU LAYOUT v3 — robot removed, buttons raised (smaller
+   logo), chat widened and centered in the right area.
+   ============================================================ */
+
+.mainmenu {
+    grid-template-columns: minmax(280px, 340px) minmax(440px, 600px);
+    grid-template-areas:
+        "logo chat"
+        "buttons chat";
+    grid-template-rows: auto 1fr;
+    justify-content: center;
+    align-items: start;
+    column-gap: var(--space-10);
+}
+
+#logo {
+    width: min(220px, 100%);
+}
+
+.buttoncase {
+    margin-top: var(--space-2);
+}
+
+#menurobot {
+    display: none;
+}
+
+.textbox {
+    justify-self: center;
+    align-self: center;
+    width: min(600px, 100%);
+    height: min(620px, calc(100vh - var(--space-16)));
+}
+
+@media (max-width: 900px) {
+    .mainmenu {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "logo"
+            "buttons"
+            "chat";
+        grid-template-rows: auto auto auto;
+        justify-items: center;
+    }
+
+    #logo { width: 200px; }
+
+    .textbox {
+        justify-self: center;
+        width: min(560px, 100%);
+        height: 330px;
+    }
+}
