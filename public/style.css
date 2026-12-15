@@ -2258,6 +2258,191 @@ body::before {
     text-align: center;
 }
 
+/* ============================================================
+   MENU LAYOUT — title top-left, text menu under it, hero art
+   right, chat panel far right, logout bottom-left (BACK-style).
+   Layout only — our blue/green theme and assets stay.
+   ============================================================ */
+
+.mainmenu {
+    grid-template-columns: minmax(280px, 400px) 1fr minmax(300px, 350px);
+    grid-template-areas:
+        "logo robot chat"
+        "buttons robot chat";
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    align-items: start;
+    justify-items: stretch;
+    column-gap: var(--space-8);
+    padding: var(--space-8) var(--space-10);
+    background:
+        radial-gradient(ellipse 60% 55% at 68% 45%, rgba(76, 175, 80, 0.13), transparent 65%),
+        linear-gradient(90deg, rgba(4, 34, 46, 0.55), transparent 55%),
+        transparent;
+}
+
+#logo {
+    grid-area: logo;
+    justify-self: start;
+    width: min(300px, 100%);
+}
+
+.buttoncase {
+    grid-area: buttons;
+    justify-self: start;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+}
+
+/* Text-menu items instead of chunky boxes */
+.buttoncase .buttons {
+    width: auto;
+    min-width: 240px;
+    height: auto;
+    padding: var(--space-2) var(--space-3);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    text-align: left;
+    font-size: var(--text-heading);
+    letter-spacing: 1px;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.buttoncase .buttons::before {
+    content: '▸';
+    opacity: 0;
+    margin-right: var(--space-2);
+    color: var(--color-brand-accent);
+    transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+.buttoncase .buttons:hover {
+    width: auto;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--color-brand-accent);
+    transform: translateX(6px);
+    filter: none;
+}
+
+.buttoncase .buttons:hover::before {
+    opacity: 1;
+}
+
+.buttoncase .buttons:first-child {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--color-brand-accent);
+    text-shadow: 0 0 14px var(--glow-accent);
+}
+
+.buttoncase .buttons:first-child:hover {
+    border: none;
+    box-shadow: none;
+    filter: none;
+}
+
+/* Logout becomes the small bottom-left BACK-style link */
+.buttoncase .buttons:last-child {
+    position: fixed;
+    left: var(--space-6);
+    bottom: var(--space-5);
+    z-index: 60;
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+    text-shadow: none;
+}
+
+.buttoncase .buttons:last-child::before {
+    content: '◀';
+    margin-right: var(--space-2);
+    opacity: 0.8;
+}
+
+.buttoncase .buttons:last-child:hover {
+    transform: none;
+    color: var(--color-text);
+}
+
+.buttoncase .buttons:last-child:hover::before {
+    opacity: 1;
+}
+
+/* Robot is the hero art, right of center */
+#menurobot {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    grid-area: robot;
+    justify-self: center;
+    align-self: center;
+    width: min(480px, 92%);
+    height: auto;
+    opacity: 1;
+    z-index: 3;
+    filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+}
+
+/* Chat docks as the right column */
+.textbox {
+    grid-area: chat;
+    align-self: center;
+    height: min(620px, calc(100vh - var(--space-16)));
+}
+
+@media (max-width: 1100px) {
+    .mainmenu {
+        grid-template-columns: minmax(260px, 340px) 1fr minmax(280px, 320px);
+        padding: var(--space-6);
+    }
+}
+
+@media (max-width: 900px) {
+    .mainmenu {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "logo"
+            "robot"
+            "buttons"
+            "chat";
+        grid-template-rows: auto auto auto auto;
+        justify-items: center;
+        align-content: start;
+    }
+
+    #logo { justify-self: center; width: 230px; }
+    #menurobot { display: block; width: 180px; }
+    .buttoncase { justify-self: center; align-items: center; margin-top: 0; }
+    .buttoncase .buttons { text-align: center; min-width: 220px; }
+    .buttoncase .buttons:last-child {
+        position: static;
+        margin-top: var(--space-4);
+    }
+    .textbox { width: 100%; height: 300px; }
+}
+
+/* Menu legibility over the diagonal stripes + edge clearance */
+.buttoncase .buttons {
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.buttoncase .buttons:last-child {
+    left: var(--space-8);
+}
+
+@media (max-width: 900px) {
+    .buttoncase .buttons:first-child {
+        color: var(--color-accent-hi);
+        text-shadow: 0 0 12px rgba(0, 0, 0, 0.65), 0 2px 0 rgba(0, 0, 0, 0.65);
+    }
+}
+
 /* --- Auth panel fit: content-sized height, readable prompt, no label overflow --- */
 #loginform,
 #registerform {
