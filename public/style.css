@@ -2047,6 +2047,9 @@ body::before {
         "chat logo"
         "chat buttons";
     column-gap: var(--space-10);
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: var(--space-6);
     align-items: center;
     justify-items: center;
     padding: var(--space-8) var(--space-10);
@@ -2054,10 +2057,12 @@ body::before {
 
 .textbox {
     position: relative;
+    top: auto;
+    left: auto;
     transform: none;
     grid-area: chat;
     width: 100%;
-    height: min(560px, 78vh);
+    height: min(560px, calc(100vh - var(--space-16)));
 }
 
 #logo {
@@ -2116,7 +2121,8 @@ body::before {
 }
 
 .hintcontainer {
-    position: static;
+    position: relative; /* above the fixed .diagonal2 stripe overlay */
+    z-index: 5;
     height: auto;
     max-height: 46vh;
     min-height: 180px;
@@ -2221,6 +2227,35 @@ body::before {
 @media (max-width: 480px) {
     .mainmenu { padding: var(--space-4) var(--space-3); }
     .textbox { height: 300px; }
+}
+
+/* --- Layout fixes from screenshot QA --- */
+
+/* Hearts become a real HUD flex item instead of absolute-under-mute */
+.heartcont {
+    position: static;
+    width: auto;
+    height: auto;
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+}
+
+#textbg {
+    padding-right: calc(var(--space-5) + 56px); /* clear the fixed mute button */
+}
+
+/* Per-card ID rules set top/left offsets — reset them at ID specificity */
+#top1, #top2, #top3, #top4, #top5,
+#top6, #top7, #top8, #top9, #top10 {
+    top: auto;
+    left: auto;
+}
+
+.leadtitle,
+.leadtitle2 {
+    width: 100%;
+    text-align: center;
 }
 
 /* --- Auth panel fit: content-sized height, readable prompt, no label overflow --- */

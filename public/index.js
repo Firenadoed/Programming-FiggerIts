@@ -1060,6 +1060,9 @@ function renderLeaderboard() {
         displayed++;
     }
 
+    // Hide unused slots instead of showing empty cards.
+    top10Divs.forEach((div, i) => { div.style.display = i < displayed ? '' : 'none'; });
+
     const databtn = document.getElementById('databtn');
     if (databtn) databtn.textContent = leaderboardSortByTime ? 'MMR' : 'BEST TIME';
 }
