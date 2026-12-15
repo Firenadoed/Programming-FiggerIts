@@ -2478,6 +2478,22 @@ body::before {
     font-size: 16px;
 }
 
+/* Leaderboard toggle (#databtn is a div): hold its width on hover too —
+   the generic .buttons2:hover width:auto stretched it full-width. */
+.leaderboardcont .buttons2,
+.leaderboardcont .buttons2:hover {
+    width: min(280px, 92vw);
+}
+
+.leaderboard-empty {
+    text-align: center;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--color-text-muted);
+    padding: var(--space-5) var(--space-4);
+    line-height: var(--leading-normal);
+}
+
 /* ============================================================
    MENU LAYOUT v3 — robot removed, buttons raised (smaller
    logo), chat widened and centered in the right area.

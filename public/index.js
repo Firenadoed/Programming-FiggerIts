@@ -1035,7 +1035,7 @@ function renderLeaderboard() {
             : (b.MMR || 0) - (a.MMR || 0)
     );
     const top10Divs = document.querySelectorAll('.top10');
-    top10Divs.forEach(div => { div.textContent = ''; });
+    top10Divs.forEach(div => { div.textContent = ''; div.classList.remove('leaderboard-empty'); });
 
     let displayed = 0;
     for (let i = 0; i < sorted.length && displayed < top10Divs.length; i++) {
@@ -1065,6 +1065,12 @@ function renderLeaderboard() {
 
     // Hide unused slots instead of showing empty cards.
     top10Divs.forEach((div, i) => { div.style.display = i < displayed ? '' : 'none'; });
+
+    if (displayed === 0 && top10Divs[0]) {
+        top10Divs[0].style.display = '';
+        top10Divs[0].classList.add('leaderboard-empty');
+        top10Divs[0].textContent = 'No rankings yet — finish a game (or win a multiplayer match) to claim the top spot!';
+    }
 
     const databtn = document.getElementById('databtn');
     if (databtn) databtn.textContent = leaderboardSortByTime ? 'MMR' : 'BEST TIME';
