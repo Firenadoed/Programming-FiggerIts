@@ -2821,3 +2821,26 @@ body::before {
     position: relative;
     z-index: 1;
 }
+
+/* --- Smaller menu/chat type (pixel font renders large) --- */
+.buttoncase .buttons {
+    font-size: 17px;
+}
+
+.buttoncase .buttons:first-child {
+    font-size: 18px;
+}
+
+#messages {
+    font-family: var(--font-body);
+    font-size: 13px;
+}
+
+#messageInput {
+    font-family: var(--font-body);
+    font-size: 13px;
+}
+
+#sendButton {
+    font-size: 13px;
+}
