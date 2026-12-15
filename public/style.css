@@ -1,3 +1,79 @@
+/* ============================================================
+   DESIGN TOKENS — the single source of truth for the theme.
+   Brand refresh: same blue/green identity, pixel display type,
+   robot mascot and diagonal panels; modernized execution.
+   ============================================================ */
+:root {
+    /* Color roles (semantic, not raw hues) */
+    --color-brand-surface: #2596be;
+    --color-brand-surface-dark: #1a6f8c;
+    --color-brand-accent: #4CAF50;
+    --color-correct: #3a9a46;
+    --color-correct-border: #4CAF50;
+    --color-highlight-bg: rgba(76, 175, 80, 0.2);
+    --color-highlight-glow: rgba(76, 175, 80, 0.5);
+    --color-wrong: #e53935;
+    --color-wrong-bg: rgba(255, 0, 0, 0.3);
+    --color-error: #e53935;
+    --color-text: #ffffff;
+    --color-text-muted: rgba(255, 255, 255, 0.75);
+    --color-surface-overlay: rgba(0, 0, 0, 0.4);
+    --color-surface-overlay-strong: rgba(0, 0, 0, 0.7);
+    --color-border: #666666;
+    --color-border-soft: rgba(255, 255, 255, 0.15);
+
+    /* Tile states */
+    --tile-idle-bg: rgba(255, 255, 255, 0.1);
+    --tile-idle-bg-hint: rgba(255, 255, 255, 0.05);
+    --tile-size: 40px;
+    --tile-size-hint: 32px;
+
+    /* Typography: pixel font is display-only; body stays readable */
+    --font-display: 'Press Start 2P', cursive;
+    --font-body: Arial, Helvetica, sans-serif;
+    --text-display: 30px;
+    --text-heading: 20px;
+    --text-title: 18px;
+    --text-body: 16px;
+    --text-small: 13px;
+    --text-caption: 11px;
+    --text-tile: 22px;
+    --text-tile-hint: 18px;
+    --text-tile-number: 13px;
+    --leading-tight: 1.25;
+    --leading-normal: 1.5;
+
+    /* Spacing scale (4px base) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    /* Radii */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    /* Motion */
+    --motion-fast: 150ms;
+    --motion-base: 300ms;
+    --motion-ease: ease;
+    --motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Elevation */
+    --shadow-board: 0 12px 32px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.25);
+    --shadow-tile-highlight: 0 0 15px var(--color-highlight-glow);
+    --z-modal: 50;
+}
+
 *{
     margin: 0;
     padding: 0;
@@ -12,7 +88,7 @@ body{
 .fullcontainer{
     width: 100vw;
     height: 100vh;
-    background-color: #2596be;
+    background-color: var(--color-brand-surface);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -141,9 +217,9 @@ border: black 2px solid;
     background: repeating-linear-gradient(
         -45deg, 
         rgba(255, 255, 255, 0.1), 
-        #2596be 5px,
-        #2596be 10px,
-        #2596be 20px);
+        var(--color-brand-surface) 5px,
+        var(--color-brand-surface) 10px,
+        var(--color-brand-surface) 20px);
     animation: move-stripes 15s linear infinite;
 }
 
@@ -178,7 +254,7 @@ border: black 2px solid;
 body, html {
     width: 100%;
     height: 100%;
-    background-color: #2596be;
+    background-color: var(--color-brand-surface);
     overflow: hidden;
 }
 
@@ -193,7 +269,7 @@ body, html {
 .mainmenu {
     width: 100%;
     height: 100%;
-    background-color: #2596be;
+    background-color: var(--color-brand-surface);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -279,9 +355,9 @@ body, html {
     background: repeating-linear-gradient(
         -45deg, 
         rgba(255, 255, 255, 0.1), 
-        #2596be 5px,
-        #2596be 10px,
-        #2596be 20px);
+        var(--color-brand-surface) 5px,
+        var(--color-brand-surface) 10px,
+        var(--color-brand-surface) 20px);
     animation: move-stripes 15s linear infinite;
 }
 
@@ -314,7 +390,7 @@ body, html {
 .factcontainer{
     width: 100%;
     height: 50vh;
-    background-color:  #2596be;
+    background-color:  var(--color-brand-surface);
     align-items: center;
     justify-content: center;
 }
@@ -337,7 +413,7 @@ body, html {
     height: 100vh;
     display: none;
     overflow: hidden;
-    background-color:#2596be;
+    background-color:var(--color-brand-surface);
     z-index: 0;
 }
 
@@ -384,9 +460,9 @@ body, html {
     background: repeating-linear-gradient(
         -45deg, 
         rgba(255, 255, 255, 0.1), 
-        #2596be 5px,
-        #2596be 10px,
-        #2596be 20px);
+        var(--color-brand-surface) 5px,
+        var(--color-brand-surface) 10px,
+        var(--color-brand-surface) 20px);
     animation: move-stripes 15s linear infinite;
 }
 
@@ -1197,7 +1273,7 @@ z-index: 999;
 
 .tile-number {
     font-size: 14px;
-    color: #4CAF50;
+    color: var(--color-brand-accent);
     font-weight: bold;
     text-align: center;
     height: 20px;
@@ -1206,7 +1282,7 @@ z-index: 999;
 }
 
 .hint-title {
-    color: #4CAF50;
+    color: var(--color-brand-accent);
     text-align: center;
     font-size: 20px;
     margin-bottom: 15px;
@@ -1272,7 +1348,7 @@ z-index: 999;
 
 .hint-number {
     font-size: 12px;
-    color: #4CAF50;
+    color: var(--color-brand-accent);
     font-weight: bold;
     text-align: center;
     font-family: monospace;
@@ -1338,5 +1414,196 @@ button:focus-visible {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
+    }
+}
+
+/* ============================================================
+   DESIGN SYSTEM LAYER (brand refresh)
+   Atoms → components → screens. Screen/flow/gameplay unchanged;
+   identity preserved: brand blue/green, pixel display type,
+   robot mascot, diagonal panels.
+   ============================================================ */
+
+/* --- Base & display type --- */
+body {
+    font-family: var(--font-body);
+    color: var(--color-text);
+    line-height: var(--leading-normal);
+}
+
+#loginform h1,
+#registerform h1,
+#leveltext,
+.hint-title,
+.leadtitle,
+.leadtitle2 {
+    font-family: var(--font-display);
+}
+
+#leveltext { font-size: var(--text-display); line-height: var(--leading-tight); }
+.hint-title { font-size: var(--text-heading); }
+
+/* --- Atom: buttons --- */
+.buttons,
+.login-buttons,
+.buttons2,
+.resultbtn,
+.nextlevel {
+    border-radius: var(--radius-md);
+    transition: transform var(--motion-fast) var(--motion-ease),
+                box-shadow var(--motion-fast) var(--motion-ease),
+                background-color var(--motion-fast) var(--motion-ease);
+}
+
+.buttons:hover,
+.login-buttons:hover,
+.buttons2:hover,
+.resultbtn:hover,
+.nextlevel:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
+}
+
+.buttons:active,
+.login-buttons:active,
+.buttons2:active,
+.resultbtn:active,
+.nextlevel:active {
+    transform: translateY(0);
+}
+
+/* --- Atom: labelled fields --- */
+.login-input {
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+}
+
+/* --- Atom: tiles (main board + hints share one state model) --- */
+.main-input {
+    width: var(--tile-size);
+    height: var(--tile-size);
+    font-size: var(--text-tile);
+    background: var(--tile-idle-bg);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transition: background-color var(--motion-base) var(--motion-ease),
+                border-color var(--motion-base) var(--motion-ease),
+                box-shadow var(--motion-base) var(--motion-ease);
+}
+
+.hint-input {
+    width: var(--tile-size-hint);
+    height: var(--tile-size-hint);
+    font-size: var(--text-tile-hint);
+    background: var(--tile-idle-bg-hint);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transition: background-color var(--motion-base) var(--motion-ease),
+                border-color var(--motion-base) var(--motion-ease),
+                box-shadow var(--motion-base) var(--motion-ease);
+}
+
+.tile-number { color: var(--color-brand-accent); font-size: var(--text-tile-number); }
+.hint-number { color: var(--color-brand-accent); font-size: var(--text-caption); }
+
+/* Tile states — token-driven classes (JS toggles these, no inline styles) */
+.main-input.is-correct,
+.hint-input.is-correct {
+    background: var(--color-correct);
+    border-color: var(--color-correct-border);
+}
+
+.main-input.is-highlighted,
+.hint-input.is-highlighted {
+    background: var(--color-highlight-bg);
+    border-color: var(--color-correct-border);
+    box-shadow: var(--shadow-tile-highlight);
+}
+
+.main-input.is-wrong,
+.hint-input.is-wrong {
+    background: var(--color-wrong-bg);
+    border-color: var(--color-wrong);
+}
+
+/* --- Component: cards & panels --- */
+.hint-card {
+    background: var(--color-surface-overlay);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: var(--space-3);
+    margin: var(--space-2) 0;
+}
+
+.explanationbox {
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    line-height: var(--leading-normal);
+}
+
+/* --- Visual hierarchy: board first, hints recede, hearts/chat support ---
+   Squint test: the tile board is the highest-contrast, elevated region;
+   the hint panel sits flatter/darker behind it; hearts stay small. */
+.containerofinputs {
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-board);
+    padding: var(--space-3);
+}
+
+.hintcontainer {
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.heartcont {
+    opacity: 0.95;
+}
+
+/* --- Responsive layout --- */
+@media (max-width: 900px) {
+    :root {
+        --tile-size: 34px;
+        --tile-size-hint: 28px;
+        --text-display: 24px;
+    }
+}
+
+@media (max-width: 768px) {
+    #loginform,
+    #registerform {
+        width: min(92vw, 500px);
+        height: auto;
+        padding: var(--space-6) var(--space-4);
+    }
+
+    .gamecontainers {
+        overflow-y: auto;
+    }
+
+    .factcontainer {
+        height: auto;
+        min-height: 42vh;
+    }
+
+    .hintcontainer {
+        position: static;
+        height: auto;
+        max-height: 48vh;
+    }
+
+    .containerofinputs {
+        margin-top: var(--space-4);
+    }
+}
+
+@media (max-width: 480px) {
+    :root {
+        --tile-size: 29px;
+        --tile-size-hint: 25px;
+        --text-tile: 18px;
+        --text-tile-hint: 15px;
     }
 }

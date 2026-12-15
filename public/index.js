@@ -82,11 +82,8 @@ function focusNextInput(fromInput, selector) {
 
 const TILE_INPUT_SELECTOR = '.main-input, .hint-input';
 
-// Idle background differs slightly between main and hint tiles.
-function idleBackground(input) {
-    return input.classList.contains('hint-input') ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.1)';
-}
-
+// Tile visual states are token-driven CSS classes (.is-correct /
+// .is-highlighted / .is-wrong in style.css) — no inline styles here.
 function eachTileInput(fn) {
     document.querySelectorAll(TILE_INPUT_SELECTOR).forEach(fn);
 }
@@ -95,8 +92,7 @@ function fillAllBoxesWithNumber(number, letter) {
     eachTileInput(input => {
         if (input.dataset.number === number && !input.disabled) {
             input.value = letter;
-            input.style.backgroundColor = '#3a9a46';
-            input.style.borderColor = '#4CAF50';
+            input.classList.add('is-correct');
             input.disabled = true;
         }
     });
@@ -109,8 +105,7 @@ function clearAllBoxesWithNumber(number) {
         if (input.dataset.number === number) {
             input.value = '';
             input.disabled = false;
-            input.style.backgroundColor = idleBackground(input);
-            input.style.borderColor = '#666';
+            input.classList.remove('is-correct', 'is-highlighted', 'is-wrong');
         }
     });
 }
@@ -120,24 +115,15 @@ function clearAllBoxesWithNumber(number) {
 function highlightMatchingBoxes(number) {
     eachTileInput(input => {
         if (input.dataset.number === number) {
-            input.style.borderColor = '#4CAF50';
-            input.style.boxShadow = '0 0 15px rgba(76, 175, 80, 0.5)';
-            input.style.backgroundColor = 'rgba(76, 175, 80, 0.2)';
+            input.classList.add('is-highlighted');
         }
     });
 }
 
 function clearHighlights() {
-    eachTileInput(input => {
-        input.style.boxShadow = 'none';
-        if (!input.disabled) {
-            input.style.borderColor = '#666';
-            input.style.backgroundColor = idleBackground(input);
-        } else {
-            input.style.borderColor = '#4CAF50';
-            input.style.backgroundColor = '#3a9a46';
-        }
-    });
+    // Removing .is-highlighted restores idle tiles to token defaults and
+    // keeps solved tiles green via their persistent .is-correct class.
+    eachTileInput(input => input.classList.remove('is-highlighted'));
 }
 
 // ==================== CREATE MAIN PHRASE BOXES ====================
@@ -221,11 +207,9 @@ function createBoxes() {
                 } else {
                     wrongSound();
                     announce(result.gameOver ? 'Game over.' : `Wrong letter. ${result.hearts} ${result.hearts === 1 ? 'heart' : 'hearts'} remaining.`);
-                    input.style.borderColor = 'red';
-                    input.style.backgroundColor = 'rgba(255,0,0,0.3)';
+                    input.classList.add('is-wrong');
                     setTimeout(() => {
-                        input.style.borderColor = '#666';
-                        input.style.backgroundColor = 'rgba(255,255,255,0.1)';
+                        input.classList.remove('is-wrong');
                         input.value = '';
                         if (!result.gameOver) input.disabled = false;
                     }, 300);
@@ -379,11 +363,9 @@ function createHintsForPhrase() {
                     } else {
                         wrongSound();
                         announce(result.gameOver ? 'Game over.' : `Wrong letter. ${result.hearts} ${result.hearts === 1 ? 'heart' : 'hearts'} remaining.`);
-                        input.style.borderColor = 'red';
-                        input.style.backgroundColor = 'rgba(255,0,0,0.3)';
+                        input.classList.add('is-wrong');
                         setTimeout(() => {
-                            input.style.borderColor = '#666';
-                            input.style.backgroundColor = 'rgba(255,255,255,0.05)';
+                            input.classList.remove('is-wrong');
                             input.value = '';
                             if (!result.gameOver) input.disabled = false;
                         }, 300);
@@ -579,13 +561,9 @@ function initializeSocket() {
             announce('Wrong letter.');
             pending.disabled = false;
             pending.value = '';
-            pending.style.borderColor = 'red';
-            pending.style.backgroundColor = 'rgba(255,0,0,0.3)';
+            pending.classList.add('is-wrong');
             wrongSound();
-            setTimeout(() => {
-                pending.style.borderColor = '#666';
-                pending.style.backgroundColor = 'rgba(255,255,255,0.1)';
-            }, 300);
+            setTimeout(() => pending.classList.remove('is-wrong'), 300);
         }
     });
 }
@@ -833,8 +811,7 @@ function fillLetter(position, letter) {
     for (const input of inputs) {
         if (parseInt(input.dataset.position) === position) {
             input.value = letter;
-            input.style.backgroundColor = '#3a9a46';
-            input.style.borderColor = '#4CAF50';
+            input.classList.add('is-correct');
             input.disabled = true;
         }
     }
