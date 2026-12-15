@@ -203,6 +203,14 @@ test('login sets an httpOnly cookie that authenticates requests; logout clears i
         `expected expired authSession cookie, got ${JSON.stringify(cleared)}`);
 });
 
+test('failed auth clears stale cookies so the client stops retrying validate', async () => {
+    const res = await get('/api/auth/validate', { Cookie: 'authToken=garbage; authSession=1' });
+    assert.equal(res.status, 401);
+    const cleared = res.headers['set-cookie'];
+    assert.ok(Array.isArray(cleared) && cleared.some(c => c.startsWith('authSession=') && /Expires=Thu, 01 Jan 1970/.test(c)),
+        `expected authSession cookie cleared, got ${JSON.stringify(cleared)}`);
+});
+
 test('index page ships a CSP that bans inline handlers, and contains none', async () => {
     const res = await get('/');
     assert.equal(res.status, 200);

@@ -22,8 +22,16 @@ function verifyToken(req, res, next) {
             : authHeader;
     }
 
+    // On any auth failure, clear both cookies so a stale marker cookie
+    // can't cause a doomed /api/auth/validate call on every page load.
+    const fail = message => {
+        res.clearCookie('authToken', { path: '/' });
+        res.clearCookie('authSession', { path: '/' });
+        return res.status(401).json({ error: message });
+    };
+
     if (!token) {
-        return res.status(401).json({ error: 'No token provided' });
+        return fail('No token provided');
     }
 
     try {
@@ -31,13 +39,13 @@ function verifyToken(req, res, next) {
 
         // Strict check - prevents garbage tokens from passing
         if (!decoded.username || !decoded.userId) {
-            return res.status(401).json({ error: 'Invalid token payload' });
+            return fail('Invalid token payload');
         }
 
         req.user = decoded;
         next();
     } catch {
-        return res.status(401).json({ error: 'Invalid or expired token' });
+        return fail('Invalid or expired token');
     }
 }
 
