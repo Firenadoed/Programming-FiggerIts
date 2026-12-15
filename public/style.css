@@ -2804,3 +2804,45 @@ body::before {
         rgba(103, 209, 110, 0.07) 20px
     );
 }
+
+/* --- Center decor: floating letter tiles fill the open middle
+   without competing with the menu or chat dock --- */
+.menu-decor {
+    position: absolute;
+    right: 30%;
+    top: 34%;
+    display: flex;
+    gap: var(--space-4);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.menu-decor span {
+    width: 68px;
+    height: 68px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 30px;
+    color: var(--color-brand-accent);
+    background: linear-gradient(180deg, var(--color-panel-hi), var(--color-panel-lo));
+    border: 2px solid var(--color-border-soft);
+    border-top: 3px solid var(--color-brand-accent);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-board), var(--glow-brand);
+    text-shadow: 0 0 12px var(--glow-accent);
+    animation: decor-float 3.2s ease-in-out infinite alternate;
+}
+
+.menu-decor span:nth-child(1) { transform: rotate(-7deg); animation-delay: 0s; }
+.menu-decor span:nth-child(2) { transform: translateY(18px) rotate(3deg); animation-delay: 0.7s; }
+.menu-decor span:nth-child(3) { transform: rotate(8deg); animation-delay: 1.4s; }
+
+@keyframes decor-float {
+    from { margin-top: 0; }
+    to { margin-top: -14px; }
+}
+
+@media (max-width: 900px) {
+    .menu-decor { display: none; }
+}
