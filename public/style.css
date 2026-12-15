@@ -2551,8 +2551,8 @@ body::before {
     }
 }
 
-/* Menu column pinned to the right edge; chat wide on the left,
-   centered within its own area. (Superseded by the v4 block below.) */
+/* Menu column pinned to the left edge; chat wide on the right,
+   centered within its own area. */
 @media (min-width: 901px) {
     .mainmenu {
         justify-content: flex-start;
@@ -2593,5 +2593,94 @@ body::before {
 
     .textbox {
         justify-self: center;
+    }
+}
+
+/* ============================================================
+   MENU v5 (undo mirror) + leaderboard sides + MP overlay fix
+   Menu/title back on the LEFT, chat right (flexible column).
+   Leaderboard: rankings hug the left, controls fixed right.
+   Game container stacks above the body diagonal overlay.
+   ============================================================ */
+
+@media (min-width: 901px) {
+    .mainmenu {
+        grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+        grid-template-areas:
+            "logo chat"
+            "buttons chat";
+        justify-content: flex-start;
+    }
+
+    #logo {
+        justify-self: start;
+    }
+
+    .buttoncase {
+        justify-self: start;
+        align-items: flex-start;
+    }
+
+    .textbox {
+        justify-self: center;
+    }
+}
+
+.gamecontainers {
+    position: relative;
+    z-index: 6;
+}
+
+/* --- Leaderboard: rankings left, controls right --- */
+.leaderboardcont {
+    text-align: left;
+    padding-left: var(--space-10);
+}
+
+.leadtitle,
+.leadtitle2 {
+    text-align: left;
+    margin-left: 0;
+    width: auto;
+}
+
+.top10 {
+    margin-left: 0;
+}
+
+.leaderboardcont #databtn {
+    position: fixed;
+    right: var(--space-10);
+    top: 42%;
+    margin: 0;
+}
+
+.leaderboardcont button.buttons2 {
+    position: fixed;
+    right: var(--space-10);
+    top: calc(42% + 96px);
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .leaderboardcont {
+        text-align: center;
+        padding-left: var(--space-4);
+    }
+
+    .leadtitle,
+    .leadtitle2 {
+        text-align: center;
+        margin-left: auto;
+    }
+
+    .top10 {
+        margin-left: auto;
+    }
+
+    .leaderboardcont #databtn,
+    .leaderboardcont button.buttons2 {
+        position: static;
+        margin: var(--space-4) auto 0;
     }
 }

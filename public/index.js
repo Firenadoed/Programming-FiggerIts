@@ -733,6 +733,7 @@ async function startGame() {
         setTimeout(() => mainmenu.style.display = "none", 1000);
         
         const gamecontainers = document.querySelector('.gamecontainers');
+        bodydiags.style.display = 'none';
         gamecontainers.style.display = 'block';
         gamecontainers.style.opacity = 1;
         headtext.innerHTML = 'Level: ' + currentLevel;
@@ -842,6 +843,7 @@ function fillLetter(position, letter) {
 
 function startMultiplayerGame() {
     const gamecontainers = document.querySelector('.gamecontainers');
+    bodydiags.style.display = 'none'; // matchmaking backdrop must not cover the hint deck
     gamecontainers.style.display = 'block';
     gamecontainers.style.opacity = 1;
     headtext.textContent = 'Multiplayer vs ' + opponentName;
