@@ -2782,3 +2782,25 @@ body::before {
         color: var(--color-text);
     }
 }
+
+/* --- Background: stripes become a faint accent fading in from the
+   bottom edge instead of a hard band across the middle --- */
+.diagonal,
+.diagonal2,
+.diagonal3 {
+    opacity: 0.5;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 55%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 55%);
+}
+
+.diagonal::before,
+.diagonal2::before,
+.diagonal3::before {
+    background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.06),
+        transparent 5px,
+        transparent 10px,
+        rgba(103, 209, 110, 0.07) 20px
+    );
+}
