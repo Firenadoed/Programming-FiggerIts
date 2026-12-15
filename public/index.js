@@ -1247,13 +1247,13 @@ function initLetterRain() {
     function resize() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
-        const count = Math.max(8, Math.floor(window.innerWidth / 56));
+        const count = Math.max(10, Math.floor(window.innerWidth / 44));
         columns = Array.from({ length: count }, () => ({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,
-            speed: 0.5 + Math.random() * 0.9,
-            size: 9 + Math.random() * 5,
-            alpha: 0.12 + Math.random() * 0.26,
+            speed: 0.6 + Math.random() * 1.2,
+            size: 11 + Math.random() * 6,
+            alpha: 0.16 + Math.random() * 0.34,
         }));
     }
 
@@ -1263,7 +1263,7 @@ function initLetterRain() {
         lastTs = ts;
         // Fade previous frame instead of clearing, leaving short trails.
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.globalCompositeOperation = 'source-over';
         for (const col of columns) {

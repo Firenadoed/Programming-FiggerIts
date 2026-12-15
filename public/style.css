@@ -2844,3 +2844,19 @@ body::before {
 #sendButton {
     font-size: 13px;
 }
+
+/* --- Menu hero art: robot fills the open center-right on desktop --- */
+@media (min-width: 901px) {
+    #menurobot {
+        display: block;
+        position: absolute;
+        right: 26%;
+        top: 24%;
+        left: auto;
+        bottom: auto;
+        width: min(340px, 30vw);
+        height: auto;
+        z-index: 3;
+        filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 26px rgba(76, 175, 80, 0.25));
+    }
+}
