@@ -2860,3 +2860,11 @@ body::before {
         filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 26px rgba(76, 175, 80, 0.25));
     }
 }
+
+/* Robot hero removed from the menu (asset retained in repo);
+   the letter rain + center glow carry the middle on their own. */
+@media (min-width: 901px) {
+    #menurobot {
+        display: none;
+    }
+}
