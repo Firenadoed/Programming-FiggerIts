@@ -3596,3 +3596,94 @@ body::before {
         padding: var(--space-3);
     }
 }
+
+/* ============================================================
+   KEYBOARD & MATCHMAKING FIXES
+   Go Back must not move/grow on hover (its base transform is a
+   -50%/-50% centering that hover rules used to replace), plus
+   the leave-match confirmation dialog.
+   ============================================================ */
+
+#goback:hover,
+#goback:active {
+    width: 13%;
+    transform: translate(-50%, -50%);
+}
+
+.buttoncase .buttons:focus-visible {
+    outline: 3px solid var(--menu-pill-yellow);
+    outline-offset: 3px;
+}
+
+.leave-confirm {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-items: center;
+    background: rgba(2, 16, 22, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+.leave-confirm[hidden] {
+    display: none !important;
+}
+
+.leave-card {
+    width: min(380px, 92vw);
+    padding: var(--space-6);
+    text-align: center;
+    background: linear-gradient(165deg, var(--color-panel-hi), var(--color-panel-lo));
+    border: 1px solid var(--color-border-soft);
+    border-top: 3px solid var(--color-brand-accent);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-board);
+}
+
+.leave-card h2 {
+    font-family: var(--font-menu);
+    font-size: 26px;
+    font-weight: 600;
+    margin: 0 0 var(--space-2);
+}
+
+.leave-card p {
+    font-family: var(--font-menu);
+    color: var(--color-text-muted);
+    margin: 0 0 var(--space-5);
+}
+
+.leave-actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: center;
+}
+
+.leave-btn {
+    min-width: 110px;
+    height: 48px;
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--menu-pill-ink);
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+    font-family: var(--font-menu);
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(11, 93, 134, 0.45), var(--shadow-card);
+}
+
+.leave-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(11, 93, 134, 0.45);
+}
+
+.leave-btn.leave-confirm-yes {
+    background: var(--menu-pill-yellow);
+}
+
+.leave-btn:focus-visible {
+    outline: 3px solid var(--menu-pill-yellow);
+    outline-offset: 3px;
+}

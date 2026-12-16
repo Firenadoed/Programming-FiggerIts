@@ -237,6 +237,8 @@ test('index page ships a CSP that bans inline handlers, and contains none', asyn
     assert.match(csp, /font-src[^;]*fonts\.gstatic\.com/);
     assert.equal(res.text.includes('onclick='), false, 'index.html must not use inline onclick handlers');
     assert.match(res.text, /data-action="startGame"/);
+    assert.match(res.text, /id="leaveConfirm"/);
+    assert.match(res.text, /<button[^>]*id="databtn"/);
 });
 
 test('static cache policy: JS/CSS revalidate, media caches for a day', async () => {

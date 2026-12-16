@@ -81,6 +81,24 @@ function focusNextInput(fromInput, selector, scopeEl) {
     }
 }
 
+// Manual arrow-key navigation between tiles (skips disabled/filled tiles).
+function focusAdjacentInput(fromInput, selector, direction, scopeEl) {
+    const allInputs = [...(scopeEl || document).querySelectorAll(selector)];
+    const startIndex = allInputs.indexOf(fromInput);
+    if (startIndex === -1) return;
+    for (let step = 1; step < allInputs.length; step++) {
+        const next = allInputs[(startIndex + direction * step + allInputs.length) % allInputs.length];
+        if (next && !next.disabled) {
+            next.focus();
+            return;
+        }
+    }
+}
+
+function focusFirstMenuButton() {
+    document.querySelector('.buttoncase .buttons')?.focus({ preventScroll: true });
+}
+
 // ==================== FILL FUNCTIONS ====================
 
 const TILE_INPUT_SELECTOR = '.main-input, .hint-input';
@@ -236,7 +254,13 @@ function createBoxes() {
             });
             
             input.addEventListener('keydown', function(e) {
-                if (e.key === 'Backspace' && !this.value) {
+                if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    focusAdjacentInput(this, '.main-input', 1);
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    focusAdjacentInput(this, '.main-input', -1);
+                } else if (e.key === 'Backspace' && !this.value) {
                     const number = this.dataset.number;
                     clearAllBoxesWithNumber(number);
                     const allInputs = document.querySelectorAll('.main-input');
@@ -396,7 +420,13 @@ function createHintsForPhrase() {
                 });
                 
                 box.addEventListener('keydown', function(e) {
-                    if (e.key === 'Backspace' && !this.value) {
+                    if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        focusAdjacentInput(this, '.hint-input', 1, wordContainer);
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        focusAdjacentInput(this, '.hint-input', -1, wordContainer);
+                    } else if (e.key === 'Backspace' && !this.value) {
                         const number = this.dataset.number;
                         clearAllBoxesWithNumber(number);
                         const allBoxes = wordContainer.querySelectorAll('.hint-input');
@@ -720,6 +750,7 @@ function showgame() {
     fullcontainer.style.display = 'none';
     container.style.display = 'flex';
     mainmenu.style.display = ''; // clear inline so the stylesheet's grid layout applies
+    focusFirstMenuButton();
 }
 
 // ==================== GAME FUNCTIONS ====================
@@ -903,6 +934,7 @@ function findmatch() {
     document.getElementById('findtext').style.display = 'block';
     document.getElementById('loading').style.display = 'block';
     document.getElementById('goback').style.display = 'block';
+    document.getElementById('goback')?.focus({ preventScroll: true });
     if (socket) {
         socket.emit('addmatch');
     } else {
@@ -1029,6 +1061,7 @@ function mainmenus() {
     }
     if (bodydiags) bodydiags.style.display = 'none';
     updateHeartCount(5);
+    focusFirstMenuButton();
 }
 
 function restart() {
@@ -1404,6 +1437,60 @@ document.querySelectorAll('[data-action]').forEach(el => {
             action();
         });
     }
+});
+
+// ==================== KEYBOARD NAVIGATION ====================
+// Arrow keys move between the main menu buttons (Enter/Space activate
+// natively). Logout (top-right, outside the column) is Tab-reachable.
+const menuNavButtons = [...document.querySelectorAll('.buttoncase .buttons')]
+    .filter(b => b.dataset.action !== 'logout');
+document.querySelector('.buttoncase')?.addEventListener('keydown', e => {
+    if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+    const idx = menuNavButtons.indexOf(document.activeElement);
+    if (idx === -1) return;
+    e.preventDefault();
+    const dir = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1;
+    menuNavButtons[(idx + dir + menuNavButtons.length) % menuNavButtons.length].focus();
+});
+
+// Leave-match confirmation (Escape during a multiplayer match).
+let lastFocusedBeforeLeave = null;
+function openLeaveConfirm() {
+    const dialog = document.getElementById('leaveConfirm');
+    if (!dialog || !dialog.hidden) return;
+    lastFocusedBeforeLeave = document.activeElement;
+    dialog.hidden = false;
+    document.getElementById('leaveStay')?.focus({ preventScroll: true });
+}
+function closeLeaveConfirm() {
+    const dialog = document.getElementById('leaveConfirm');
+    if (!dialog || dialog.hidden) return;
+    dialog.hidden = true;
+    if (lastFocusedBeforeLeave && document.contains(lastFocusedBeforeLeave)) {
+        lastFocusedBeforeLeave.focus({ preventScroll: true });
+    }
+    lastFocusedBeforeLeave = null;
+}
+document.getElementById('leaveStay')?.addEventListener('click', closeLeaveConfirm);
+document.getElementById('leaveYes')?.addEventListener('click', () => {
+    closeLeaveConfirm();
+    mainmenus(); // emits leave_game when isMultiplayer
+});
+
+// Escape: close dialog > click Go Back (finding match) > confirm-leave (in match).
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const dialog = document.getElementById('leaveConfirm');
+    if (dialog && !dialog.hidden) {
+        closeLeaveConfirm();
+        return;
+    }
+    const goback = document.getElementById('goback');
+    if (goback && getComputedStyle(goback).display !== 'none' && goback.offsetParent !== null) {
+        goback.click();
+        return;
+    }
+    if (isMultiplayer && multiplayerGameId) openLeaveConfirm();
 });
 
 // ==================== EXPOSE FUNCTIONS TO HTML ====================

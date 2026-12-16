@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=32">
+    <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 
@@ -50,7 +50,7 @@
 </div>
 
 <!-- Mute Button -->
-<button id="muteToggle"></button>
+<button id="muteToggle" aria-label="Toggle sound"></button>
 
 <!-- Main Container -->
 <div class="container" style="display: none;">
@@ -165,8 +165,20 @@
         <div class="top10" id="top9"></div>
         <div class="top10" id="top10"></div>
 
-        <div class="buttons2" id="databtn" data-action="changedata">BEST TIME</div>
+        <button type="button" class="buttons2" id="databtn" data-action="changedata">BEST TIME</button>
         <button class="buttons2" data-action="mainmenus">MAIN MENU</button>
+    </div>
+
+    <!-- Leave-match confirmation (Escape during a multiplayer match) -->
+    <div id="leaveConfirm" class="leave-confirm" hidden>
+        <div class="leave-card" role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
+            <h2 id="leaveTitle">Leave match?</h2>
+            <p>Your opponent will return to the menu.</p>
+            <div class="leave-actions">
+                <button type="button" class="leave-btn" id="leaveStay">Stay</button>
+                <button type="button" class="leave-btn leave-confirm-yes" id="leaveYes">Leave</button>
+            </div>
+        </div>
     </div>
 
 </div>
@@ -179,6 +191,6 @@
 
 <!-- Scripts -->
 <script src="/socket.io/socket.io.js"></script>
-<script src="index.js?v=21"></script>
+<script src="index.js?v=22"></script>
 </body>
 </html>
