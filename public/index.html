@@ -3,44 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FiggersIts</title>
+    <title>Figgerits</title>
     <link rel="icon" type="image/png" href="images/logo.png?v=2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=29">
+    <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 
 <div class="fullcontainer">
 
     <div class="diagonal3"></div>
-    
+
+    <img id="authLogo" src="images/logo.png?v=2" alt="Figgerits logo">
+
     <!-- Login Form -->
     <form id="loginform" method="POST">
         <h1>Login</h1>
-        <input type="text" class="login-input" placeholder="Username" name="username" required autocomplete="off">
-        <input type="password" class="login-input" placeholder="Password" name="password" required autocomplete="off">
+        <input type="text" class="login-input" placeholder="Username" name="username" required autocomplete="username">
+        <div class="password-wrap">
+            <input type="password" class="login-input" placeholder="Password" name="password" required autocomplete="current-password">
+            <button type="button" class="password-toggle" aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
         <div id="loginError" class="error"></div>
-        <br>
         <button type="submit" class="login-buttons" id="login">Login</button>
-        <h1 id="registertext">Don't have an Account?</h1>
-        <button type="button" class="login-buttons" id="registergoto" data-action="showregister">Register</button>
+        <button type="button" class="auth-switch" id="registergoto" data-action="showregister">No account yet? <strong>Register</strong></button>
     </form>
 
     <!-- Register Form -->
     <form id="registerform" method="POST" style="display: none;">
         <h1>Register</h1>
-        <input type="text" class="login-input" placeholder="Username" name="username" required autocomplete="off">
+        <input type="text" class="login-input" placeholder="Username" name="username" required autocomplete="username">
         <div id="usernameError" class="error"></div>
-        <input type="password" class="login-input" id="registerPassword" placeholder="Password (10+ characters)" name="password" required autocomplete="new-password">
+        <div class="password-wrap">
+            <input type="password" class="login-input" id="registerPassword" placeholder="Password (10+ characters)" name="password" required autocomplete="new-password">
+            <button type="button" class="password-toggle" aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
         <div id="passwordError" class="error"></div>
         <div class="strength-track" aria-hidden="true"><div id="strengthFill" class="strength-fill strength-0"></div></div>
         <div id="passwordStrength" class="strength-text" aria-live="polite"></div>
-        <br>
         <button type="submit" class="login-buttons" id="register">Register</button>
-        <h1 id="registertext">Already have an account?</h1>
-        <button type="button" class="login-buttons" id="logingoto" data-action="showlogin">Login</button>
+        <button type="button" class="auth-switch" id="logingoto" data-action="showlogin">Already have an account? <strong>Login</strong></button>
     </form>
 
 </div>
@@ -174,6 +178,6 @@
 
 <!-- Scripts -->
 <script src="/socket.io/socket.io.js"></script>
-<script src="index.js?v=18"></script>
+<script src="index.js?v=19"></script>
 </body>
 </html>

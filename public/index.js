@@ -627,6 +627,21 @@ if (registerPasswordInput) {
     registerPasswordInput.addEventListener('input', e => updatePasswordStrength(e.target.value));
 }
 
+// Show/hide password toggles (login + register). Type="button" so they
+// never submit; Enter in the password field still submits natively.
+document.querySelectorAll('.password-toggle').forEach(toggle => {
+    toggle.addEventListener('click', () => {
+        const input = toggle.closest('form')?.querySelector('input[name="password"]');
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggle.textContent = show ? 'Hide' : 'Show';
+        toggle.setAttribute('aria-pressed', String(show));
+        toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        input.focus();
+    });
+});
+
 document.getElementById('registerform').addEventListener('submit', async (e) => {
     e.preventDefault();
     const username = e.target.username.value;
