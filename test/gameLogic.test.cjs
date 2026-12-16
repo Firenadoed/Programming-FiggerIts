@@ -103,11 +103,13 @@ test('curated hint words are coherent: definitions never contain the word', () =
             `${hint.word} definition gives away its own word: ${hint.explanation}`);
     }
     const hints = getHintsForPhrase('A byte consists of eight bits', 10);
-    assert.ok(hints.length > 0);
-    for (const hint of hints) {
-        assert.ok([...hint.word].every(ch => 'a byte consists of eight bits'.includes(ch.toLowerCase())),
-            `hint ${hint.word} uses letters not in the phrase`);
-    }
+    assert.equal(hints.length, 10); // always exactly 10 when the pool allows
+    // Coverage-selected hints come first and use only phrase letters;
+    // any later fillers are closest-miss words (may exceed phrase letters).
+    const firstFiller = hints.findIndex(hint =>
+        ![...hint.word].every(ch => 'a byte consists of eight bits'.includes(ch.toLowerCase())));
+    const eligible = firstFiller === -1 ? hints : hints.slice(0, firstFiller);
+    assert.ok(eligible.length > 0, 'expected at least one fully in-phrase hint');
 });
 
 test('selectHintsForPhrase covers every distinct phrase letter when possible', () => {
@@ -129,6 +131,23 @@ test('selectHintsForPhrase covers every distinct phrase letter when possible', (
             `trial ${trial}: hints ${selected.map(h => h.word)} miss some phrase letter`);
         assert.equal(selected.some(h => h.word === 'JAZZ'), false);
     }
+});
+
+test('selectHintsForPhrase always returns count hints when the pool allows', () => {
+    const { selectHintsForPhrase } = require('../src/hints');
+    const pool = [
+        { word: 'AB', explanation: 'x' },
+        { word: 'BC', explanation: 'x' },
+        { word: 'AX', explanation: 'x' }, // 1 letter outside phrase "abc..."
+        { word: 'XYZ', explanation: 'x' }, // 3 letters outside
+        { word: 'AQ', explanation: 'x' }, // 1 letter outside
+        { word: 'ZZZ', explanation: 'x' },
+    ];
+    const selected = selectHintsForPhrase(pool, 'abc', 5);
+    assert.equal(selected.length, 5);
+    // Eligible words come first; fillers prefer fewer outside letters.
+    assert.deepEqual(selected.slice(0, 2).map(h => h.word).sort(), ['AB', 'BC']);
+    assert.equal(selected[2].word === 'XYZ' || selected[2].word === 'ZZZ', false);
 });
 
 test('selectHintsForPhrase degrades gracefully when coverage is impossible', () => {

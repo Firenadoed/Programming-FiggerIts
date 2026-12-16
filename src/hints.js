@@ -307,6 +307,26 @@ function selectHintsForPhrase(pool, phrase, count = 10) {
             used.add(hint);
         }
     }
+
+    // Always supply `count` hints: if fewer than that many words fit the
+    // phrase's letters, fill the remaining slots with the closest words
+    // (fewest letters outside the phrase, shuffled for ties). Their
+    // out-of-phrase letters render as gaps on the client.
+    if (chosen.length < count) {
+        const outsideCount = hint =>
+            [...hint.word.toLowerCase()].filter(ch => !phraseLetters.has(ch)).length;
+        const rest = pool.filter(hint => !used.has(hint));
+        for (let i = rest.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [rest[i], rest[j]] = [rest[j], rest[i]];
+        }
+        rest.sort((a, b) => outsideCount(a) - outsideCount(b));
+        for (const hint of rest) {
+            if (chosen.length >= count) break;
+            chosen.push(hint);
+            used.add(hint);
+        }
+    }
     return chosen;
 }
 
