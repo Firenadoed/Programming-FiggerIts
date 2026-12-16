@@ -20,6 +20,7 @@ const GameSessionSchema = new mongoose.Schema({
     hearts: { type: Number, default: 5 },
     currentPhrase: String,
     currentExplanation: String,
+    currentSource: String,
     guessedLetters: [String],
     attemptedGuesses: [String],
     usedPhrases: [String],

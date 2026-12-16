@@ -15,6 +15,7 @@ const { PORT, MONGODB_URI, CLIENT_ORIGIN, assertRequiredEnv } = require('./confi
 const { registerRoutes } = require('./routes');
 const { initSocket } = require('./socket');
 const { loadHintsFromAPI } = require('./hints');
+const { loadPhrases } = require('./phraseSource');
 const { startCleanupJobs } = require('./cleanup');
 
 function start(portOverride) {
@@ -92,6 +93,7 @@ function start(portOverride) {
 
     if (process.env.NODE_ENV !== 'test') {
         loadHintsFromAPI().catch(err => logger.error('❌ Hint preload failed:', err));
+        loadPhrases().catch(err => logger.error('❌ Phrase preload failed:', err));
     }
     const stopCleanupJobs = startCleanupJobs();
 

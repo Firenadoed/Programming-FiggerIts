@@ -162,6 +162,7 @@ function registerRoutes(app) {
                 hearts: 5,
                 currentPhrase: phraseData.phrase,
                 currentExplanation: phraseData.explanation,
+                currentSource: phraseData.source || null,
                 guessedLetters: [],
                 usedPhrases: [phraseData.phrase],
                 startTime: new Date(),
@@ -284,7 +285,8 @@ function registerRoutes(app) {
                         gameOver: true,
                         hearts: 0,
                         phrase: phrase,
-                        explanation: session.currentExplanation
+                        explanation: session.currentExplanation,
+                        source: session.currentSource || null
                     });
                 }
             
@@ -343,6 +345,7 @@ function registerRoutes(app) {
                 return res.status(400).json({ error: 'Level is not complete yet' });
             }
             const completedExplanation = session.currentExplanation;
+            const completedSource = session.currentSource || null;
 
             const nextLevel = session.level + 1;
             const bonus = 50;
@@ -377,7 +380,8 @@ function registerRoutes(app) {
                     gameComplete: true,
                     score: session.score,
                     timeTaken: formattedTime,
-                    explanation: completedExplanation
+                    explanation: completedExplanation,
+                    source: completedSource
                 });
             }
         
@@ -389,6 +393,7 @@ function registerRoutes(app) {
             session.level = nextLevel;
             session.currentPhrase = nextPhrase.phrase;
             session.currentExplanation = nextPhrase.explanation;
+            session.currentSource = nextPhrase.source || null;
             session.guessedLetters = [];
             session.attemptedGuesses = [];
             session.usedPhrases = [...usedPhrases, nextPhrase.phrase];
@@ -409,6 +414,7 @@ function registerRoutes(app) {
                 phraseLength: nextPhrase.phrase.length,
                 spaces: getSpacePositions(nextPhrase.phrase),
                 explanation: completedExplanation,
+                source: completedSource,
                 hints: formatHintsForClient(nextPhrase.phrase, hints),
                 score: session.score,
                 hearts: session.hearts

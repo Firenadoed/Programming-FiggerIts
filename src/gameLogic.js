@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const { GAME_PHRASES } = require('./phrases');
+const { getPhrasesSync } = require('./phraseSource');
 
 function generateLettermap(phrase) {
     const lettermap = {};
@@ -38,7 +38,7 @@ function isLevelSolved(session) {
 // are skipped until the difficulty pool is exhausted, then the bag refills.
 function getPhraseForLevel(level, excludePhrases = []) {
     const difficulty = level <= 3 ? 'easy' : level <= 6 ? 'medium' : 'hard';
-    const pool = GAME_PHRASES.filter(p => p.difficulty === difficulty);
+    const pool = getPhrasesSync().filter(p => p.difficulty === difficulty);
     const fresh = pool.filter(p => !excludePhrases.includes(p.phrase));
     const available = fresh.length > 0 ? fresh : pool;
     return available[Math.floor(Math.random() * available.length)];

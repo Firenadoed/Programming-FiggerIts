@@ -249,7 +249,7 @@ function createBoxes() {
                             input.focus(); // disabling during the guess dropped focus
                         }
                     }, 300);
-                    if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '');
+                    if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '', result.source);
                 }
             });
             
@@ -415,7 +415,7 @@ function createHintsForPhrase() {
                                 input.focus();
                             }
                         }, 300);
-                        if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '');
+                        if (result.gameOver) showGameOver(result.phrase || '', result.explanation || '', result.source);
                     }
                 });
                 
@@ -497,13 +497,13 @@ async function completeLevel() {
         
         if (data.levelComplete) {
             if (data.gameComplete) {
-                showGameComplete(data.score, data.timeTaken, data.explanation);
+                showGameComplete(data.score, data.timeTaken, data.explanation, data.source);
             } else {
                 if (data.positionNumbers) positionNumbers = data.positionNumbers;
                 if (data.hints) currentHints = data.hints;
                 if (data.nextLevel) currentLevel = data.nextLevel;
                 if (data.hearts !== undefined) currentHearts = data.hearts;
-                showLevelComplete(data.nextLevel, data.score, data.explanation);
+                showLevelComplete(data.nextLevel, data.score, data.explanation, data.source);
             }
         }
     } catch (error) {
@@ -815,7 +815,11 @@ function updateHeartCount(hearts) {
 
 // ==================== LEVEL / GAME COMPLETE ====================
 
-function showLevelComplete(nextLevel, score, explanation) {
+function sourceCredit(source) {
+    return source === 'Wikipedia' ? ' Source: Wikipedia (CC BY-SA).' : '';
+}
+
+function showLevelComplete(nextLevel, score, explanation, source) {
     const successcont = document.querySelector('.success');
     const bodydiags = document.getElementById('bodydiags');
     if (!successcont) return;
@@ -829,12 +833,12 @@ function showLevelComplete(nextLevel, score, explanation) {
     const SuccessPhrase = document.querySelector('.SuccessPhrase');
     const explanationbox = document.querySelector('.explanationbox');
     if (SuccessPhrase) SuccessPhrase.textContent = 'Level ' + (nextLevel - 1) + ' Complete! 🎉';
-    if (explanationbox) explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Score: ' + score + ' | Ready for Level ' + nextLevel;
+    if (explanationbox) explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Score: ' + score + ' | Ready for Level ' + nextLevel + sourceCredit(source);
     announce(`Level ${nextLevel - 1} complete. Score ${score}. Ready for level ${nextLevel}.`);
     successSound();
 }
 
-function showGameComplete(score, time, explanation) {
+function showGameComplete(score, time, explanation, source) {
     const successcont = document.querySelector('.success');
     const bodydiags = document.getElementById('bodydiags');
     successcont.style.display = 'block';
@@ -845,18 +849,18 @@ function showGameComplete(score, time, explanation) {
     const SuccessPhrase = document.querySelector('.SuccessPhrase');
     const explanationbox = document.querySelector('.explanationbox');
     SuccessPhrase.textContent = '🎉 YOU WIN! 🎉';
-    explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Time: ' + time + ' | Score: ' + score + ' | You completed all 10 levels!';
+    explanationbox.textContent = (explanation ? explanation + ' ' : '') + 'Time: ' + time + ' | Score: ' + score + ' | You completed all 10 levels!' + sourceCredit(source);
     announce(`You win! Completed all 10 levels in ${time} with score ${score}.`);
     stopTimer();
     playCompleteAudio();
 }
 
-function showGameOver(phrase, explanation) {
+function showGameOver(phrase, explanation, source) {
     unclickable2.style.display = "block";
     gameover.style.display = 'block';
     document.querySelector('.gamecontainers').style.display = 'none';
     const gameOverPhrase = document.getElementById('gameOverPhrase');
-    if (gameOverPhrase) gameOverPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '');
+    if (gameOverPhrase) gameOverPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '') + sourceCredit(source);
     announce('Game over. The phrase was: ' + phrase);
     stopTimer();
     gameoversound();

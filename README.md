@@ -120,6 +120,7 @@ Socket.IO events: client → `new message`, `addmatch`, `dcmatch`, `multiplayer_
 - Hint definitions are fetched from the [Datamuse API](https://www.datamuse.com/api/) at startup (8s timeout); built-in fallback hints are active immediately, so early games always have hints, and are replaced once the API responds.
 - Matchmaking state is held in memory, so multiplayer currently assumes a single server instance.
 - Menu hero robot (`public/images/hero-robot.png`) is derived from the CC0 "Green Robot" sprite by GrafxKid via OpenGameArt — background removed and upscaled; no other assets are used under non-free terms.
+- Puzzle phrases beyond the built-in set in `src/phrases.js` are drawn from Wikipedia article introductions (CC BY-SA 4.0, credited on the reveal screens as "Source: Wikipedia"); see `src/phraseSource.js` for the seed terms and cleaning/filtering rules.
 
 ## License
 

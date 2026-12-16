@@ -68,6 +68,33 @@ test('getPhraseForLevel shuffle-bag skips already-used phrases', () => {
     assert.ok(allEasy.includes(refilled.phrase));
 });
 
+test('parseWikipediaExtract builds a cleaned phrase+explanation entry', () => {
+    const { parseWikipediaExtract } = require('../src/phraseSource');
+    const extract =
+        'An algorithm is a finite sequence of instructions for solving a problem. ' +
+        'Algorithms are used for calculation and data processing in computer science.';
+    const entry = parseWikipediaExtract(extract, 'easy');
+    assert.ok(entry);
+    assert.equal(entry.source, 'Wikipedia');
+    assert.equal(entry.difficulty, 'easy');
+    assert.match(entry.phrase, /^An algorithm is a finite sequence/);
+    assert.match(entry.explanation, /^Algorithms are used/);
+});
+
+test('parseWikipediaExtract strips parentheticals and rejects unusable extracts', () => {
+    const { parseWikipediaExtract } = require('../src/phraseSource');
+    const withParens =
+        'In computing, a compiler (from compile) translates code into machine language. ' +
+        'Compilers are essential tools for running programs written in high-level languages.';
+    const entry = parseWikipediaExtract(withParens, 'medium');
+    assert.ok(entry);
+    assert.equal(entry.phrase.includes('('), false);
+
+    assert.equal(parseWikipediaExtract('Short. Tiny.', 'easy'), null);
+    assert.equal(parseWikipediaExtract('Mercury may refer to several things in computing and astronomy topics here today. It is described in many articles across the web.', 'easy'), null);
+    assert.equal(parseWikipediaExtract('', 'easy'), null);
+});
+
 test('formatHintsForClient never includes the hint word', () => {
     const phrase = 'CODE';
     const hints = [{ word: 'CODE', explanation: 'Instructions for a computer' }];
