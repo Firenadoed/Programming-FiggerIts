@@ -2868,3 +2868,242 @@ body::before {
         display: none;
     }
 }
+
+/* ============================================================
+   MENU v7 — centered logo/menu column, uniform pills, Fredoka,
+   docked chat with collapse, logout beside the sound button.
+   Styling/layout only; game/auth/socket logic untouched.
+   ============================================================ */
+
+:root {
+    --font-menu: 'Fredoka', Arial, sans-serif;
+    --menu-pill-yellow: #ffd34d;
+    --menu-pill-white: #ffffff;
+    --menu-pill-ink: #0b5d86;
+    --menu-pill-width: min(300px, 80vw);
+}
+
+/* --- Centered column: logo over uniform pills --- */
+.mainmenu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: var(--space-10) var(--space-4) var(--space-8);
+    overflow-y: auto;
+}
+
+#logo {
+    width: min(480px, 86vw);
+    height: auto;
+    flex-shrink: 0;
+}
+
+.buttoncase {
+    margin-top: var(--space-8);
+    gap: var(--space-4);
+    align-items: center;
+    width: 100%;
+}
+
+.buttoncase .buttons {
+    width: var(--menu-pill-width);
+    height: 56px;
+    margin: 0;
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--menu-pill-ink);
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+    font-family: var(--font-menu);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-shadow: none;
+    box-shadow: 0 5px 0 rgba(11, 93, 134, 0.45), var(--shadow-card);
+}
+
+.buttoncase .buttons:first-child {
+    background: var(--menu-pill-yellow);
+    border-color: var(--menu-pill-ink);
+    box-shadow: 0 5px 0 rgba(11, 93, 134, 0.45), var(--glow-accent);
+    padding: 0 var(--space-5);
+    margin: 0;
+}
+
+.buttoncase .buttons::before {
+    display: none;
+}
+
+.buttoncase .buttons:hover,
+.buttoncase .buttons:first-child:hover {
+    width: var(--menu-pill-width);
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+    border-color: var(--menu-pill-ink);
+    filter: brightness(0.97);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 0 rgba(11, 93, 134, 0.45), var(--shadow-card);
+}
+
+.buttoncase .buttons:first-child:hover {
+    background: var(--menu-pill-yellow);
+}
+
+.buttoncase .buttons:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(11, 93, 134, 0.45);
+}
+
+/* --- Fredoka on the menu screen + chat only --- */
+.mainmenu,
+.mainmenu .buttons,
+.textbox,
+.textbox label,
+#messages,
+#chatCollapse {
+    font-family: var(--font-menu);
+}
+
+#messageInput,
+#sendButton {
+    font-family: var(--font-menu);
+    font-weight: 600;
+}
+
+/* Sound button pinned by right edge (left:95% overflowed small screens) */
+#muteToggle {
+    left: auto;
+    right: 12px;
+    top: 12px;
+}
+
+/* --- Logout: compact pill top-right beside the sound button --- */
+.buttoncase .buttons:last-child {
+    position: fixed;
+    top: 12px;
+    right: 64px;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: var(--space-2) var(--space-4);
+    background: var(--menu-pill-white);
+    border: 2px solid var(--menu-pill-ink);
+    border-radius: var(--radius-pill);
+    color: var(--menu-pill-ink);
+    font-family: var(--font-menu);
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+    text-shadow: none;
+    z-index: 60;
+}
+
+.buttoncase .buttons:last-child::before {
+    content: none;
+}
+
+.buttoncase .buttons:last-child:hover {
+    width: auto;
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+    border-color: var(--menu-pill-ink);
+    transform: none;
+    filter: brightness(0.97);
+    box-shadow: var(--shadow-card);
+}
+
+.buttoncase .buttons:last-child:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 rgba(11, 93, 134, 0.4);
+}
+
+/* --- Chat: visible input border, pill Send, collapse --- */
+#messageInput {
+    border: 2px solid var(--menu-pill-ink);
+    border-right: none;
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+    font-size: 14px;
+}
+
+#sendButton {
+    background: var(--menu-pill-yellow);
+    border: 2px solid var(--menu-pill-ink);
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+    color: var(--menu-pill-ink);
+    font-size: 14px;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+#sendButton:hover {
+    filter: brightness(1.05);
+    border-color: var(--menu-pill-ink);
+}
+
+#sendButton:active {
+    transform: translateY(2px);
+}
+
+#chatCollapse {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--menu-pill-ink);
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.textbox.is-collapsed {
+    height: auto;
+}
+
+.textbox.is-collapsed #messages,
+.textbox.is-collapsed #messageInput,
+.textbox.is-collapsed #sendButton {
+    display: none;
+}
+
+.textbox.is-collapsed label {
+    padding-bottom: var(--space-2);
+}
+
+.chat-user {
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .mainmenu {
+        padding: var(--space-8) var(--space-4) var(--space-6);
+    }
+
+    /* Flex column follows DOM order (chat first) — reorder so the
+       mobile stack reads logo → buttons → chat. */
+    #logo { order: 1; }
+    .buttoncase { order: 2; }
+    .textbox { order: 3; }
+
+    #logo {
+        width: min(300px, 78vw);
+    }
+
+    .buttoncase .buttons:last-child {
+        top: 10px;
+        right: 56px;
+        font-size: 13px;
+        padding: var(--space-1) var(--space-3);
+    }
+
+    .textbox {
+        width: min(560px, 100%);
+    }
+}

@@ -502,19 +502,15 @@ function initializeSocket() {
     
     socket.on('new message', (data) => {
         const messages = document.getElementById('messages');
-        const messageElement = document.createElement('li');
-        messageElement.textContent = data.user + ': ' + data.message;
-        messages.appendChild(messageElement);
+        appendChatMessage(messages, data.user, data.message);
         messages.scrollTop = messages.scrollHeight;
     });
-    
+
     socket.on('load messages', (receivedMessages) => {
         const messages = document.getElementById('messages');
         messages.innerHTML = '';
         receivedMessages.forEach((message) => {
-            const messageElement = document.createElement('li');
-            messageElement.textContent = message.user + ': ' + message.message;
-            messages.appendChild(messageElement);
+            appendChatMessage(messages, message.user, message.message);
         });
         messages.scrollTop = messages.scrollHeight;
     });
@@ -1176,6 +1172,28 @@ muteToggle.addEventListener('click', () => {
 
 // ==================== CHAT ====================
 
+// Deterministic per-user color (readable on the dark chat panel).
+const CHAT_USER_COLORS = ['#ffd34d', '#6ee7a0', '#7dd3fc', '#f9a8d4', '#c4b5fd', '#fca5a5', '#67e8f9', '#fde68a'];
+
+function chatUserColor(username) {
+    let hash = 0;
+    for (const ch of String(username)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+    return CHAT_USER_COLORS[hash % CHAT_USER_COLORS.length];
+}
+
+// Builds "<colored user>: <message>" with textContent only (no HTML injection).
+function appendChatMessage(messagesEl, user, message) {
+    const item = document.createElement('li');
+    const userSpan = document.createElement('span');
+    userSpan.className = 'chat-user';
+    userSpan.style.color = chatUserColor(user);
+    userSpan.textContent = user + ': ';
+    const textSpan = document.createElement('span');
+    textSpan.textContent = message;
+    item.append(userSpan, textSpan);
+    messagesEl.appendChild(item);
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const messageInput = document.getElementById('messageInput');
     const sendButton = document.getElementById('sendButton');
@@ -1189,6 +1207,18 @@ document.addEventListener('DOMContentLoaded', function() {
     messageInput.addEventListener('keypress', function(e) {
         if (e.key === 'Enter') sendButton.click();
     });
+
+    const chatCollapse = document.getElementById('chatCollapse');
+    if (chatCollapse) {
+        chatCollapse.addEventListener('click', function() {
+            const box = document.querySelector('.textbox');
+            if (!box) return;
+            const collapsed = box.classList.toggle('is-collapsed');
+            chatCollapse.setAttribute('aria-expanded', String(!collapsed));
+            chatCollapse.setAttribute('aria-label', collapsed ? 'Expand chat' : 'Collapse chat');
+            chatCollapse.textContent = collapsed ? '▸' : '▾';
+        });
+    }
 });
 
 // ==================== AUTO-LOGIN CHECK ====================
@@ -1247,13 +1277,14 @@ function initLetterRain() {
     function resize() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
-        const count = Math.max(10, Math.floor(window.innerWidth / 44));
+        const count = Math.max(6, Math.floor(window.innerWidth / 110));
         columns = Array.from({ length: count }, () => ({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,
-            speed: 0.6 + Math.random() * 1.2,
-            size: 11 + Math.random() * 6,
-            alpha: 0.16 + Math.random() * 0.34,
+            speed: 0.35 + Math.random() * 0.8,
+            tile: 30 + Math.random() * 12,
+            alpha: 0.35 + Math.random() * 0.4,
+            char: randomLetter(),
         }));
     }
 
@@ -1267,13 +1298,30 @@ function initLetterRain() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.globalCompositeOperation = 'source-over';
         for (const col of columns) {
-            ctx.font = `${col.size}px Arial, sans-serif`;
-            ctx.fillStyle = `rgba(255, 255, 255, ${col.alpha})`;
-            ctx.fillText(randomLetter(), col.x, col.y);
+            // Draw a falling letter tile: dark rounded chip, white glyph.
+            ctx.save();
+            ctx.globalAlpha = col.alpha;
+            ctx.translate(col.x, col.y);
+            const half = col.tile / 2;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(-half, -half, col.tile, col.tile, 6);
+            else ctx.rect(-half, -half, col.tile, col.tile);
+            ctx.fillStyle = 'rgba(4, 34, 46, 0.55)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `600 ${Math.round(col.tile * 0.55)}px Fredoka, Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(col.char, 0, 1);
+            ctx.restore();
             col.y += col.speed * 2;
-            if (col.y > canvas.height + 24) {
-                col.y = -24;
+            if (col.y > canvas.height + col.tile) {
+                col.y = -col.tile;
                 col.x = Math.random() * canvas.width;
+                col.char = randomLetter();
             }
         }
     }

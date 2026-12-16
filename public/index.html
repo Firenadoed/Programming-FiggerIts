@@ -7,8 +7,8 @@
     <link rel="icon" type="image/png" href="images/logo.png?v=2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=27">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 
@@ -60,8 +60,9 @@
     <div class="mainmenu">
         <div class="textbox">
             <label for="messageInput">Global Chat</label>
+            <button type="button" id="chatCollapse" aria-expanded="true" aria-controls="messages messageInput sendButton" aria-label="Collapse chat">▾</button>
             <ul id="messages"></ul>
-            <input id="messageInput" autocomplete="off" />
+            <input id="messageInput" autocomplete="off" placeholder="Say something..." />
             <button id="sendButton">Send</button>
         </div>
 
@@ -173,6 +174,6 @@
 
 <!-- Scripts -->
 <script src="/socket.io/socket.io.js"></script>
-<script src="index.js?v=17"></script>
+<script src="index.js?v=18"></script>
 </body>
 </html>
