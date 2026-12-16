@@ -3380,3 +3380,219 @@ body::before {
 .login-input::placeholder {
     color: rgba(11, 93, 134, 0.55);
 }
+
+/* ============================================================
+   GAME SCREEN v10 — overflow-safe column layout, HUD top bar,
+   word-grouped puzzle, two-column hint deck, yellow selection.
+   Layout/styling only; puzzle logic/scoring/lives unchanged.
+   ============================================================ */
+
+:root {
+    --tile-size-hint: 38px;
+    --text-tile-hint: 16px;
+}
+
+/* Flex column fills the viewport exactly (JS clears its inline
+   display so this applies); percentage widths, never 100vw. */
+.gamecontainers {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.factcontainer {
+    flex: 0 0 auto;
+    min-height: 0;
+    width: 100%;
+}
+
+.factcontainer .containerofinputs {
+    align-self: center;
+    max-width: 100%;
+    margin-top: var(--space-4);
+    margin-bottom: var(--space-4);
+}
+
+/* Wrap only between words: each word is an unbreakable group */
+.puzzle-word {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+}
+
+.tile-input-wrap {
+    width: calc(var(--tile-size) + 5px);
+}
+
+.tile-space {
+    width: calc(var(--tile-size) * 0.5);
+}
+
+/* HUD top bar: back | level | hearts (sound is the fixed mute button) */
+#textbg {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    width: 100%;
+    padding: var(--space-3) calc(var(--space-5) + 56px) var(--space-3) var(--space-5);
+    font-family: var(--font-menu);
+}
+
+#leveltext {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-menu);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.hud-back {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--menu-pill-ink);
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+    font-family: var(--font-menu);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(11, 93, 134, 0.45), var(--shadow-card);
+}
+
+.hud-back:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(11, 93, 134, 0.45);
+}
+
+/* Hint deck directly under the puzzle: two columns on desktop */
+.hintcontainer {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    columns: 2;
+    column-gap: var(--space-6);
+    padding: var(--space-4) var(--space-5);
+    overflow-y: auto;
+}
+
+.hintcontainer .hint-title {
+    column-span: all;
+}
+
+.hint-card {
+    break-inside: avoid;
+    margin: 0 0 var(--space-3);
+}
+
+.hint-letterbox {
+    width: calc(var(--tile-size-hint) + 6px);
+}
+
+/* Fredoka + menu colors on the game screen */
+.main-input,
+.hint-input {
+    font-family: var(--font-menu);
+    font-weight: 600;
+}
+
+.tile-number,
+.hint-number {
+    font-family: var(--font-menu);
+    font-weight: 600;
+}
+
+.hintcontainer,
+.hint-title,
+.hint-explanation {
+    font-family: var(--font-menu);
+}
+
+/* Selection: clicked tile solid menu-yellow, same-number tiles lighter */
+.main-input.is-highlighted,
+.hint-input.is-highlighted {
+    background: rgba(255, 211, 77, 0.35);
+    border-color: var(--menu-pill-yellow);
+    box-shadow: 0 0 10px rgba(255, 211, 77, 0.45);
+}
+
+.main-input.is-selected,
+.hint-input.is-selected {
+    background: var(--menu-pill-yellow);
+    border-color: #b7891e;
+    color: var(--color-abyss);
+    box-shadow: 0 0 0 2px rgba(255, 211, 77, 0.55), var(--glow-accent);
+}
+
+@media (max-width: 900px) {
+    .hintcontainer {
+        columns: 1;
+    }
+
+    :root {
+        --tile-size-hint: 32px;
+    }
+}
+
+/* HUD must be in flow (original rule was position:absolute overlay,
+   which the board panel then painted over) */
+#textbg {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 56px;
+}
+
+@media (max-width: 480px) {
+    :root {
+        --tile-size: 21px;
+        --tile-size-hint: 28px;
+        --text-tile: 15px;
+        --text-tile-hint: 14px;
+    }
+
+    .tile-input-wrap {
+        width: calc(var(--tile-size) + 3px);
+    }
+
+    .puzzle-word {
+        gap: 3px;
+    }
+
+    #textbg {
+        padding: var(--space-2) calc(var(--space-3) + 52px) var(--space-2) var(--space-3);
+        gap: var(--space-2);
+    }
+
+    #leveltext {
+        font-size: 15px;
+        white-space: nowrap;
+    }
+
+    .hud-back {
+        padding: var(--space-1) var(--space-2);
+        font-size: 12px;
+    }
+
+    .heartcont {
+        gap: 2px;
+    }
+
+    .heart {
+        width: 20px;
+        height: 20px;
+    }
+
+    .factcontainer .containerofinputs {
+        padding: var(--space-3);
+        margin-top: var(--space-3);
+        margin-bottom: var(--space-3);
+    }
+
+    .hintcontainer {
+        padding: var(--space-3);
+    }
+}

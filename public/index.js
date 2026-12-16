@@ -130,7 +130,7 @@ function highlightMatchingBoxes(number) {
 function clearHighlights() {
     // Removing .is-highlighted restores idle tiles to token defaults and
     // keeps solved tiles green via their persistent .is-correct class.
-    eachTileInput(input => input.classList.remove('is-highlighted'));
+    eachTileInput(input => input.classList.remove('is-highlighted', 'is-selected'));
 }
 
 // ==================== CREATE MAIN PHRASE BOXES ====================
@@ -144,8 +144,10 @@ function createBoxes() {
         if (e.target === this) clearHighlights();
     });
 
+    let wordDiv = null;
     for (let i = 0; i < positionNumbers.length; i++) {
         if (!positionNumbers[i]) {
+            wordDiv = null; // next tile starts a new word group (wrap only between words)
             const spaceDiv = document.createElement('div');
             spaceDiv.className = 'tile-space';
             const spaceInput = document.createElement('input');
@@ -157,6 +159,11 @@ function createBoxes() {
             spaceDiv.appendChild(spaceInput);
             containerofinputs.appendChild(spaceDiv);
         } else {
+            if (!wordDiv) {
+                wordDiv = document.createElement('div');
+                wordDiv.className = 'puzzle-word';
+                containerofinputs.appendChild(wordDiv);
+            }
             const tileNumber = positionNumbers[i];
 
             const inputcont = document.createElement('div');
@@ -176,6 +183,7 @@ function createBoxes() {
                 const number = this.dataset.number;
                 clearHighlights();
                 highlightMatchingBoxes(number);
+                this.classList.add('is-selected');
                 e.stopPropagation();
             });
             
@@ -253,7 +261,7 @@ function createBoxes() {
             number.textContent = tileNumber;
             inputcont.appendChild(number);
 
-            containerofinputs.appendChild(inputcont);
+            wordDiv.appendChild(inputcont);
             letterindex++;
         }
     }
@@ -334,6 +342,7 @@ function createHintsForPhrase() {
                     const number = this.dataset.number;
                     clearHighlights();
                     highlightMatchingBoxes(number);
+                this.classList.add('is-selected');
                     e.stopPropagation();
                 });
                 
@@ -745,7 +754,7 @@ async function startGame() {
         
         const gamecontainers = document.querySelector('.gamecontainers');
         bodydiags.style.display = 'none';
-        gamecontainers.style.display = 'block';
+        gamecontainers.style.display = ''; // stylesheet's flex column layout applies
         gamecontainers.style.opacity = 1;
         headtext.innerHTML = 'Level: ' + currentLevel;
         
@@ -830,7 +839,7 @@ function startnext() {
     document.getElementById('bodydiags').style.display = 'none';
     const gamecontainers = document.querySelector('.gamecontainers');
     if (gamecontainers) {
-        gamecontainers.style.display = 'block';
+        gamecontainers.style.display = ''; // stylesheet's flex column layout applies
         gamecontainers.style.opacity = 1;
     }
     headtext.innerHTML = 'Level: ' + currentLevel;
@@ -855,7 +864,7 @@ function fillLetter(position, letter) {
 function startMultiplayerGame() {
     const gamecontainers = document.querySelector('.gamecontainers');
     bodydiags.style.display = 'none'; // matchmaking backdrop must not cover the hint deck
-    gamecontainers.style.display = 'block';
+    gamecontainers.style.display = ''; // stylesheet's flex column layout applies
     gamecontainers.style.opacity = 1;
     headtext.textContent = 'Multiplayer vs ' + opponentName;
     mainmenu.style.display = 'none';
