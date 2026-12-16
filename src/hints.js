@@ -153,10 +153,11 @@ function pickComputingDefinition(word, defs) {
     return null;
 }
 
-async function fetchExpansionPool(curatedLowercase) {
+async function fetchExpansionPool(curatedLowercase, onBatch) {
     const pool = new Map();
     const seeds = [...new Set([...EXPANSION_SEEDS, ...HINT_WORDS.map(h => h.word.toLowerCase())])];
     for (let i = 0; i < seeds.length && pool.size < TARGET_HINT_COUNT; i += 8) {
+        const sizeBefore = pool.size;
         const batch = seeds.slice(i, i + 8);
         const results = await Promise.allSettled(batch.map(seed => {
             const url = `https://api.datamuse.com/words?ml=${encodeURIComponent(seed)}&topics=programming,computer,science&md=df&max=100`;
@@ -177,6 +178,11 @@ async function fetchExpansionPool(curatedLowercase) {
                 pool.set(word, { word: word.toUpperCase(), explanation: definition });
             }
         }
+        // Publish each batch immediately so early games benefit while
+        // later batches are still loading.
+        if (onBatch && pool.size > sizeBefore) {
+            onBatch([...pool.values()].slice(sizeBefore));
+        }
     }
     return [...pool.values()];
 }
@@ -194,8 +200,21 @@ async function loadHintsFromAPI() {
             });
         }
 
+        // Publish curated definitions immediately, then merge expansion
+        // batches as they arrive (games started early still get some
+        // expanded hints; the pool is complete once loading finishes).
+        hintCache = resolved;
         const curatedLowercase = new Set(HINT_WORDS.map(h => h.word.toLowerCase()));
-        const expanded = await fetchExpansionPool(curatedLowercase);
+        const knownWords = new Set(hintCache.map(h => h.word.toLowerCase()));
+        const expanded = await fetchExpansionPool(curatedLowercase, batch => {
+            for (const entry of batch) {
+                const key = entry.word.toLowerCase();
+                if (!knownWords.has(key) && hintCache.length < TARGET_HINT_COUNT) {
+                    hintCache.push(entry);
+                    knownWords.add(key);
+                }
+            }
+        });
         // Random subset when overshot: the pool varies between restarts,
         // and getHintsForPhrase already shuffles per game.
         for (let i = expanded.length - 1; i > 0; i--) {
@@ -203,7 +222,7 @@ async function loadHintsFromAPI() {
             [expanded[i], expanded[j]] = [expanded[j], expanded[i]];
         }
         hintCache = [...resolved, ...expanded].slice(0, TARGET_HINT_COUNT);
-        logger.info(`✅ Hints ready: ${hintCache.length} words (${resolved.length} curated, ${hintCache.length - resolved.length} expanded from Datamuse)`);
+        logger.info(`✅ Hints ready: ${hintCache.length} words (curated vocabulary with Datamuse definitions + expanded pool)`);
     } catch (error) {
         logger.error('❌ Hint load failed, keeping built-in definitions:', error);
     } finally {
