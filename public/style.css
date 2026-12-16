@@ -996,27 +996,6 @@ left: 77%;
     
 }
 
-#leadbg{
-    width: 400px;
-    height: 500px;
-    position: absolute;
-    left: -3%;
-    top: 10%;
-    opacity: .3;
-}
-
-
-#menurobot{
-    position: absolute;
-    width: 400px;
-    height: 400px;
-    left: 17%;
-    top: 23%;
-    opacity: .5;
-    z-index: 99;
-    animation: hoverAnimation 5s ease-in-out infinite;
-    display: none;
-}
 
 
 
@@ -2093,18 +2072,6 @@ body::before {
     margin-bottom: 0;
 }
 
-#menurobot {
-    display: block;
-    position: absolute;
-    left: var(--space-5);
-    bottom: 0;
-    top: auto;
-    width: 220px;
-    height: auto;
-    opacity: 0.9;
-    z-index: 3;
-    pointer-events: none;
-}
 
 /* --- Game screen column: HUD, board, hint sheet --- */
 .factcontainer {
@@ -2144,9 +2111,6 @@ body::before {
     text-align: center;
 }
 
-#leadbg {
-    display: none;
-}
 
 .top10 {
     position: relative;
@@ -2216,8 +2180,7 @@ body::before {
 
     #logo { width: 230px; }
     .textbox { height: 330px; }
-    #menurobot { display: none; }
-    .buttoncase .buttons { width: min(300px, 82vw); }
+        .buttoncase .buttons { width: min(300px, 82vw); }
 
     .gamecontainers { overflow-y: auto; }
     .factcontainer { min-height: 42vh; }
@@ -2375,19 +2338,6 @@ body::before {
 }
 
 /* Robot is the hero art, right of center */
-#menurobot {
-    position: relative;
-    left: auto;
-    bottom: auto;
-    grid-area: robot;
-    justify-self: center;
-    align-self: center;
-    width: min(480px, 92%);
-    height: auto;
-    opacity: 1;
-    z-index: 3;
-    filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
-}
 
 /* Chat docks as the right column */
 .textbox {
@@ -2417,8 +2367,7 @@ body::before {
     }
 
     #logo { justify-self: center; width: 230px; }
-    #menurobot { display: block; width: 180px; }
-    .buttoncase { justify-self: center; align-items: center; margin-top: 0; }
+        .buttoncase { justify-self: center; align-items: center; margin-top: 0; }
     .buttoncase .buttons { text-align: center; min-width: 220px; }
     .buttoncase .buttons:last-child {
         position: static;
@@ -2520,9 +2469,6 @@ body::before {
     margin-top: var(--space-2);
 }
 
-#menurobot {
-    display: none;
-}
 
 .textbox {
     justify-self: center;
@@ -2847,27 +2793,12 @@ body::before {
 
 /* --- Menu hero art: robot fills the open center-right on desktop --- */
 @media (min-width: 901px) {
-    #menurobot {
-        display: block;
-        position: absolute;
-        right: 26%;
-        top: 24%;
-        left: auto;
-        bottom: auto;
-        width: min(340px, 30vw);
-        height: auto;
-        z-index: 3;
-        filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 26px rgba(76, 175, 80, 0.25));
     }
-}
 
 /* Robot hero removed from the menu (asset retained in repo);
    the letter rain + center glow carry the middle on their own. */
 @media (min-width: 901px) {
-    #menurobot {
-        display: none;
     }
-}
 
 /* ============================================================
    MENU v7 — centered logo/menu column, uniform pills, Fredoka,

@@ -178,7 +178,6 @@ Socket.IO events: client → `new message`, `addmatch`, `dcmatch`, `leave_game`,
 
 - Phrases sourced from [Wikipedia](https://www.wikipedia.org) introductions under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (credited in-game as "Source: Wikipedia")
 - Hint definitions via the [Datamuse API](https://www.datamuse.com/api/) (WordNet-derived), with a curated built-in fallback vocabulary
-- Menu hero robot (`public/images/hero-robot.png`, currently hidden) derived from the CC0 "Green Robot" sprite by GrafxKid via OpenGameArt — background removed and upscaled
 
 ## License
 
