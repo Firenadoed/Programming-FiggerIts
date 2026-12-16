@@ -185,6 +185,35 @@ test('solving via guesses unlocks completion exactly once', async () => {
     assert.equal(res.status, 400);
 });
 
+test('session resume returns resumable state without leaking the phrase', async () => {
+    const startRes = await post('/api/game/start', undefined, auth);
+    const started = await startRes.json();
+    const doc = stores.get('GameSession').store.find(d => d.sessionId === started.sessionId);
+    const lettermap = generateLettermap(doc.currentPhrase);
+    const firstLetter = doc.currentPhrase.replace(/[^a-zA-Z]/g, '')[0].toUpperCase();
+    const wrongLetter = 'ZQXJKV'.split('').find(L => !doc.currentPhrase.toUpperCase().includes(L)) || 'Z';
+
+    await post('/api/game/guess', { sessionId: started.sessionId, letter: wrongLetter, tileNumber: 1 }, auth);
+    await post('/api/game/guess', { sessionId: started.sessionId, letter: firstLetter, tileNumber: lettermap[firstLetter] }, auth);
+
+    const res = await get(`/api/game/session/${started.sessionId}`, auth);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal('phrase' in data, false);
+    assert.equal('explanation' in data, false);
+    assert.equal(data.hearts, 4);
+    assert.equal(data.level, 1);
+    assert.equal(data.positionNumbers.length, doc.currentPhrase.length);
+    assert.ok(data.solvedTiles.some(t => t.letter === firstLetter && t.number === lettermap[firstLetter]));
+
+    // Another account cannot resume someone else's session.
+    await post('/register', { username: 'otheruser', password: 'password123' });
+    const otherLogin = await post('/login', { username: 'otheruser', password: 'password123' });
+    const otherAuth = { Authorization: `Bearer ${(await otherLogin.json()).token}` };
+    const forbidden = await get(`/api/game/session/${started.sessionId}`, otherAuth);
+    assert.equal(forbidden.status, 404);
+});
+
 test('hints endpoint derives hints from the session, masking words', async () => {
     const res = await post('/api/hints', { sessionId }, auth);
     assert.equal(res.status, 200);

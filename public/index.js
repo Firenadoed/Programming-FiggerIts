@@ -755,6 +755,45 @@ function showgame() {
 
 // ==================== GAME FUNCTIONS ====================
 
+// Reload recovery: rebuild an in-progress solo run from the server-side
+// session (the phrase itself is never sent; solved tiles are replayed).
+async function resumeSavedGame() {
+    const savedId = localStorage.getItem('gameSessionId');
+    if (!savedId) return;
+    try {
+        const res = await fetch(`/api/game/session/${encodeURIComponent(savedId)}`);
+        if (!res.ok) throw new Error('Session not resumable');
+        const data = await res.json();
+
+        gameSessionId = data.sessionId;
+        currentLevel = data.level;
+        currentHearts = data.hearts;
+        isMultiplayer = false;
+        positionNumbers = data.positionNumbers;
+        currentHints = data.hints;
+
+        mainmenu.style.display = 'none';
+        bodydiags.style.display = 'none';
+        const gamecontainers = document.querySelector('.gamecontainers');
+        gamecontainers.style.display = '';
+        gamecontainers.style.opacity = 1;
+        headtext.textContent = 'Level: ' + currentLevel;
+
+        createBoxes();
+        for (const tile of data.solvedTiles || []) {
+            fillAllBoxesWithNumber(String(tile.number), tile.letter);
+        }
+        updateHeartCount(currentHearts);
+        createHintsForPhrase();
+        const elapsed = data.startTime ? Math.max(0, Math.floor((Date.now() - new Date(data.startTime).getTime()) / 1000)) : 0;
+        startTimer(elapsed);
+        console.log(`✅ Resumed saved game at level ${currentLevel}`);
+    } catch (err) {
+        console.log('ℹ️ Saved game could not be resumed:', err.message);
+        localStorage.removeItem('gameSessionId');
+    }
+}
+
 async function startGame() {
     try {
         const response = await fetch('/api/game/start', {
@@ -772,6 +811,7 @@ async function startGame() {
         if (!response.ok) throw new Error(data.error || 'Failed to start game');
         
         gameSessionId = data.sessionId;
+        localStorage.setItem('gameSessionId', gameSessionId); // reload recovery (not sensitive)
         currentLevel = data.level;
         currentHearts = data.hearts;
         isMultiplayer = false;
@@ -839,6 +879,7 @@ function showLevelComplete(nextLevel, score, explanation, source) {
 }
 
 function showGameComplete(score, time, explanation, source) {
+    localStorage.removeItem('gameSessionId');
     const successcont = document.querySelector('.success');
     const bodydiags = document.getElementById('bodydiags');
     successcont.style.display = 'block';
@@ -856,6 +897,7 @@ function showGameComplete(score, time, explanation, source) {
 }
 
 function showGameOver(phrase, explanation, source) {
+    localStorage.removeItem('gameSessionId');
     unclickable2.style.display = "block";
     gameover.style.display = 'block';
     document.querySelector('.gamecontainers').style.display = 'none';
@@ -957,11 +999,11 @@ function dcmatch() {
 
 // ==================== TIMER ====================
 
-function startTimer() {
+function startTimer(initialSeconds = 0) {
     clearInterval(timerInterval); // avoid stacking intervals on restart
-    seconds = 0;
-    minutes = 0;
-    formattedTime = '00:00';
+    seconds = initialSeconds % 60;
+    minutes = Math.floor(initialSeconds / 60);
+    formattedTime = padNumber(minutes) + ':' + padNumber(seconds);
     timerInterval = setInterval(() => {
         seconds++;
         if (seconds === 60) {
@@ -1025,6 +1067,7 @@ function buttonclicksound() {
 // ==================== UI FUNCTIONS ====================
 
 function mainmenus() {
+    localStorage.removeItem('gameSessionId'); // intentional exit abandons the saved run
     stopTimer();
     buttonclicksound();
     if (socket) {
@@ -1164,6 +1207,7 @@ function forceLogout() {
     console.log("🚪 Logging out...");
 
     // Clear the httpOnly auth cookie server-side (best effort).
+    localStorage.removeItem('gameSessionId');
     fetch('/logout', { method: 'POST' }).catch(() => {});
 
     if (socket) {
@@ -1302,6 +1346,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         showgame();
         initializeSocket();
         playBackgroundMusic();
+        await resumeSavedGame();
 
     } catch (err) {
         console.log("ℹ️ No active session:", err.message);

@@ -194,6 +194,42 @@ function registerRoutes(app) {
         }
     });
 
+    // Resume state for a saved solo session (page reload recovery).
+    // Never includes the phrase/explanation — same rules as game/start.
+    app.get('/api/game/session/:sessionId', verifyToken, async (req, res) => {
+        try {
+            const session = await GameSession.findOne({ sessionId: req.params.sessionId, username: req.user.username });
+            if (!session || session.completed) {
+                return res.status(404).json({ error: 'Session not found' });
+            }
+            if (Date.now() - session.lastActivity > 15 * 60 * 1000) {
+                await GameSession.deleteOne({ sessionId: session.sessionId });
+                return res.status(404).json({ error: 'Session expired' });
+            }
+
+            const lettermap = generateLettermap(session.currentPhrase);
+            const solvedTiles = Object.entries(lettermap)
+                .filter(([letter]) => session.guessedLetters.includes(letter))
+                .map(([letter, number]) => ({ letter, number }));
+
+            res.json({
+                sessionId: session.sessionId,
+                level: session.level,
+                hearts: session.hearts,
+                score: session.score,
+                startTime: session.startTime,
+                phraseLength: session.currentPhrase.length,
+                spaces: getSpacePositions(session.currentPhrase),
+                positionNumbers: getPositionNumbers(session.currentPhrase),
+                solvedTiles,
+                hints: formatHintsForClient(session.currentPhrase, getHintsForPhrase(session.currentPhrase, 10)),
+            });
+        } catch (error) {
+            logger.error('Error resuming game:', error);
+            res.status(500).json({ error: 'Failed to resume game' });
+        }
+    });
+
     app.post('/api/game/guess', verifyToken, async (req, res) => {
         try {
             const { sessionId, letter, tileNumber } = req.body;
