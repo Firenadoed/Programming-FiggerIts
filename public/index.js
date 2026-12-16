@@ -864,7 +864,7 @@ function showLevelComplete(nextLevel, score, explanation, source) {
     const bodydiags = document.getElementById('bodydiags');
     if (!successcont) return;
     
-    successcont.style.display = 'block';
+    successcont.style.display = ''; // stylesheet flex modal layout applies
     bodydiags.style.display = 'block';
     const gamecontainers = document.querySelector('.gamecontainers');
     if (gamecontainers) gamecontainers.style.display = 'none';
@@ -882,7 +882,7 @@ function showGameComplete(score, time, explanation, source) {
     localStorage.removeItem('gameSessionId');
     const successcont = document.querySelector('.success');
     const bodydiags = document.getElementById('bodydiags');
-    successcont.style.display = 'block';
+    successcont.style.display = ''; // stylesheet flex modal layout applies
     bodydiags.style.display = 'block';
     const gamecontainers = document.querySelector('.gamecontainers');
     if (gamecontainers) gamecontainers.style.display = 'none';
@@ -953,7 +953,7 @@ function startMultiplayerGame() {
 
 function showMultiplayerWin(phrase, explanation, time) {
     const winnercont = document.querySelector(".win");
-    winnercont.style.display = 'block';
+    winnercont.style.display = ''; // stylesheet flex modal layout applies
     document.querySelector('.gamecontainers').style.display = 'none';
     const winPhrase = document.getElementById('winPhrase');
     if (winPhrase) winPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '');
@@ -965,7 +965,7 @@ function showMultiplayerWin(phrase, explanation, time) {
 
 function showMultiplayerLoss(winner, phrase, explanation) {
     const losercont = document.querySelector(".loss");
-    losercont.style.display = 'block';
+    losercont.style.display = ''; // stylesheet flex modal layout applies
     document.querySelector('.gamecontainers').style.display = 'none';
     const lossPhrase = document.getElementById('lossPhrase');
     if (lossPhrase) lossPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '');
@@ -1131,7 +1131,7 @@ function restart() {
 function showleaderboard() {
     mainmenu.style.display = 'none';
     bodydiags.style.display = 'block';
-    leaderboardcont.style.display = 'block';
+    leaderboardcont.style.display = ''; // stylesheet grid layout applies
     displayLeaderboard();
 }
 

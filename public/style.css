@@ -3718,3 +3718,294 @@ body::before {
     transform: translateY(3px);
     box-shadow: 0 2px 0 rgba(11, 93, 134, 0.45);
 }
+
+/* ============================================================
+   RESULT MODALS + LEADERBOARD — same normal-flow treatment
+   as the game-over screen. .success/.win/.loss were fixed
+   panels with no top/left (pinned to their static spot at
+   the top of the page) and absolutely-positioned buttons;
+   the leaderboard was a transparent full-screen layer with
+   fixed-position cards/buttons.
+   ============================================================ */
+
+.success,
+.win,
+.loss {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(560px, 92vw);
+    height: auto;
+    max-height: 92dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    font-family: var(--font-menu);
+    color: var(--color-text);
+    text-align: center;
+}
+
+.SuccessPhrase,
+.wintext,
+.lostext {
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    font-family: var(--font-menu);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.SuccessPhrase,
+.wintext {
+    color: var(--color-brand-accent);
+}
+
+.lostext {
+    color: var(--color-wrong);
+}
+
+.explanationbox {
+    width: 100%;
+    height: auto;
+    min-height: 96px;
+    margin: 0;
+    padding: var(--space-4);
+    display: flex;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+    color: var(--color-text-muted);
+}
+
+#winPhrase,
+#lossPhrase,
+#winTime,
+#lossWinner {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+    color: var(--color-text-muted);
+    margin: 0;
+}
+
+.nextlevel,
+.resultbtn,
+#menubtn2 {
+    position: static;
+    transform: none;
+    left: auto;
+    top: auto;
+    width: var(--menu-pill-width);
+    height: 56px;
+    margin: 0;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--menu-pill-ink);
+    background: var(--menu-pill-yellow);
+    color: var(--menu-pill-ink);
+    font-family: var(--font-menu);
+    font-size: 19px;
+    font-weight: 600;
+    box-shadow: 0 5px 0 rgba(11, 93, 134, 0.45), var(--shadow-card);
+}
+
+.nextlevel:hover,
+.resultbtn:hover,
+#menubtn2:hover {
+    width: var(--menu-pill-width);
+    height: 56px;
+    font-size: 19px;
+    background: var(--menu-pill-yellow);
+    color: var(--menu-pill-ink);
+    border-color: var(--menu-pill-ink);
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    text-shadow: none;
+}
+
+.nextlevel:active,
+.resultbtn:active,
+#menubtn2:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(11, 93, 134, 0.45);
+}
+
+.gameend {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(480px, 92vw);
+    height: auto;
+    max-height: 92dvh;
+    padding: var(--space-6);
+    font-family: var(--font-menu);
+    color: var(--color-text);
+    text-align: center;
+}
+
+#gratstext {
+    font-family: var(--font-menu);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--color-brand-accent);
+    margin: 0 0 var(--space-4);
+}
+
+#successpic {
+    position: static;
+    transform: none;
+    left: auto;
+    top: auto;
+    width: min(260px, 70vw);
+    height: auto;
+    margin: 0 auto var(--space-5);
+    display: block;
+    opacity: 1;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+}
+
+/* --- Leaderboard: two-column grid, rankings left / controls right --- */
+.leaderboardcont {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas:
+        "title title"
+        "subtitle subtitle"
+        "ranks controls";
+    column-gap: var(--space-10);
+    align-content: start;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-6) var(--space-10);
+    text-align: left;
+}
+
+.leadtitle,
+.leadtitle2 {
+    grid-area: title;
+    position: static;
+    transform: none;
+    width: auto;
+    margin: 0;
+    text-align: left;
+    font-family: var(--font-menu);
+    font-weight: 700;
+    font-size: 36px;
+    line-height: 1.2;
+    letter-spacing: 1px;
+    color: var(--color-text);
+}
+
+.leadtitle2 {
+    grid-area: subtitle;
+    font-size: var(--text-heading);
+    color: var(--color-brand-accent);
+    margin-bottom: var(--space-6);
+}
+
+.leadlist {
+    grid-area: ranks;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.top10 {
+    grid-column: 1;
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+    min-height: 76px;
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+}
+
+.leadcontrols {
+    grid-area: controls;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    align-self: start;
+    position: sticky;
+    top: var(--space-8);
+}
+
+.leaderboardcont #databtn,
+.leaderboardcont button.buttons2 {
+    position: static;
+    margin: 0;
+}
+
+.leaderboardcont .buttons2 {
+    width: var(--menu-pill-width);
+    max-width: 100%;
+    height: 56px;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--menu-pill-ink);
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+    font-family: var(--font-menu);
+    font-size: 19px;
+    font-weight: 600;
+    box-shadow: 0 5px 0 rgba(11, 93, 134, 0.45), var(--shadow-card);
+}
+
+.leaderboardcont .buttons2:hover {
+    width: var(--menu-pill-width);
+    max-width: 100%;
+    height: 56px;
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    border-color: var(--menu-pill-ink);
+    color: var(--menu-pill-ink);
+    background: var(--menu-pill-white);
+}
+
+@media (max-width: 900px) {
+    .leaderboardcont {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "title"
+            "subtitle"
+            "ranks"
+            "controls";
+        column-gap: 0;
+        padding: var(--space-6) var(--space-4) var(--space-8);
+        text-align: center;
+    }
+
+    .leadtitle,
+    .leadtitle2 {
+        text-align: center;
+    }
+
+    .top10 {
+        align-self: center;
+        margin: 0 0 var(--space-3);
+    }
+
+    .leadcontrols {
+        position: static;
+        align-items: center;
+        margin-top: var(--space-4);
+    }
+}
