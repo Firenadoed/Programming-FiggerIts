@@ -1,115 +1,151 @@
+// Curated hint vocabulary: real programming terms whose built-in
+// definitions never contain the answer word. At startup these are
+// upgraded with exact-word Datamuse definitions where a clean computing
+// sense exists (see loadHintsFromAPI) — the word list itself never
+// changes, so hints stay coherent regardless of the network.
 const logger = require('./logger');
 const { generateLettermap } = require('./gameLogic');
 
-// Fallback hints are seeded immediately so games started before the
-// Datamuse preload finishes still have hints; the API result replaces
-// this list once loaded.
-const FALLBACK_HINTS = [
-    { word: "CODE", explanation: "Instructions for a computer" },
-    { word: "DATA", explanation: "Information stored in a computer" },
-    { word: "PROGRAM", explanation: "A set of instructions" },
-    { word: "ALGORITHM", explanation: "Step by step procedure" },
-    { word: "NETWORK", explanation: "Connected computers" },
-    { word: "DATABASE", explanation: "Organized data storage" },
-    { word: "SOFTWARE", explanation: "Programs and data" },
-    { word: "HARDWARE", explanation: "Physical computer parts" },
-    { word: "COMPILER", explanation: "Translates code" },
-    { word: "DEBUG", explanation: "Remove errors" },
-    { word: "BINARY", explanation: "Base-2 number system" },
-    { word: "CLOUD", explanation: "Internet-based computing" }
+const HINT_WORDS = [
+    { word: 'ALGORITHM', explanation: 'A step-by-step procedure for solving a problem' },
+    { word: 'BINARY', explanation: 'Base-two number system using only 0 and 1' },
+    { word: 'BIT', explanation: 'A single binary digit, either 0 or 1' },
+    { word: 'BYTE', explanation: 'A unit of digital information made of eight bits' },
+    { word: 'CACHE', explanation: 'A small fast store keeping recently used items close at hand' },
+    { word: 'CLOUD', explanation: 'Computing resources accessed over the internet instead of a local machine' },
+    { word: 'CODE', explanation: 'Instructions that tell a computer what to do' },
+    { word: 'COMPILER', explanation: 'A program that translates source text into machine instructions' },
+    { word: 'COMPUTER', explanation: 'An electronic machine that processes information' },
+    { word: 'CURSOR', explanation: 'Blinking marker showing where the next character will appear' },
+    { word: 'DATA', explanation: 'Facts and figures collected for analysis' },
+    { word: 'DATABASE', explanation: 'An organised collection of records kept in one place' },
+    { word: 'DEBUG', explanation: 'To find and strip out faults in a program' },
+    { word: 'DELETE', explanation: 'To remove something permanently' },
+    { word: 'ENCRYPT', explanation: 'To scramble information so only the intended reader can read it' },
+    { word: 'ERROR', explanation: 'A mistake that makes a program behave incorrectly' },
+    { word: 'FILE', explanation: 'A named collection of data stored on a disk' },
+    { word: 'FIREWALL', explanation: 'A barrier that blocks unwanted network traffic' },
+    { word: 'FOLDER', explanation: 'A container for organising files on a device' },
+    { word: 'FUNCTION', explanation: 'A reusable block that performs a task when it is called' },
+    { word: 'HARDWARE', explanation: 'The physical parts of a computer' },
+    { word: 'HASH', explanation: 'A fixed-size fingerprint produced from data by a one-way calculation' },
+    { word: 'INPUT', explanation: 'Information fed into a program' },
+    { word: 'INTERNET', explanation: 'The global network connecting millions of computers' },
+    { word: 'JAVA', explanation: 'A popular object-oriented language that runs on many platforms' },
+    { word: 'KERNEL', explanation: 'The core part of an operating system that manages resources' },
+    { word: 'KEYBOARD', explanation: 'A device with keys for typing characters' },
+    { word: 'LANGUAGE', explanation: 'A formal way of writing instructions for a machine' },
+    { word: 'LIBRARY', explanation: 'A collection of ready-made code you can reuse' },
+    { word: 'LINK', explanation: 'A reference that jumps you to another place or page' },
+    { word: 'LOGIN', explanation: 'The act of signing in to an account' },
+    { word: 'LOGIC', explanation: 'Reasoning used to make decisions in a program' },
+    { word: 'LOOP', explanation: 'A structure that repeats instructions until a condition changes' },
+    { word: 'MALWARE', explanation: 'Software designed to harm a system or gain unauthorized access' },
+    { word: 'MEMORY', explanation: 'The part of a computer that holds information while it runs' },
+    { word: 'MENU', explanation: 'A list of choices shown on screen' },
+    { word: 'MONITOR', explanation: 'The screen that displays output' },
+    { word: 'NETWORK', explanation: 'Computers connected together to share resources' },
+    { word: 'OUTPUT', explanation: 'The result produced by a program' },
+    { word: 'PASSWORD', explanation: 'A secret word required to prove your identity when signing in' },
+    { word: 'PHISHING', explanation: 'Tricking people into revealing secrets with fake messages' },
+    { word: 'PIXEL', explanation: 'The smallest controllable point of light on a screen' },
+    { word: 'PRINTER', explanation: 'A device that produces paper copies of pages' },
+    { word: 'PROGRAM', explanation: 'A set of instructions that a computer follows' },
+    { word: 'PROTOCOL', explanation: 'An agreed set of rules for exchanging data between systems' },
+    { word: 'PYTHON', explanation: 'A popular readable language named after a comedy troupe' },
+    { word: 'QUERY', explanation: 'A request for information from a database' },
+    { word: 'ROUTER', explanation: 'A device that directs traffic between networks' },
+    { word: 'RUNTIME', explanation: 'The period when a program is actually running' },
+    { word: 'SCRIPT', explanation: 'A short program that automates a task' },
+    { word: 'SEARCH', explanation: 'To look through data looking for a match' },
+    { word: 'SERVER', explanation: 'A computer that provides services to other computers on a network' },
+    { word: 'SOFTWARE', explanation: 'Programs and operating systems as opposed to physical parts' },
+    { word: 'STORAGE', explanation: 'Keeping information for later use' },
+    { word: 'STRING', explanation: 'A sequence of characters, often shown in quotes' },
+    { word: 'SYNTAX', explanation: 'The rules that define valid structure in a language' },
+    { word: 'SYSTEM', explanation: 'A set of parts working together as a whole' },
+    { word: 'TABLE', explanation: 'Data arranged in rows and columns' },
+    { word: 'TERMINAL', explanation: 'A text window for typing commands to the computer' },
+    { word: 'TEXT', explanation: 'Written characters read by humans and machines' },
+    { word: 'THREAD', explanation: 'A single sequence of execution inside a process' },
+    { word: 'TOKEN', explanation: 'A small verifiable piece of data proving identity' },
+    { word: 'UPLOAD', explanation: 'To send data from your device to a remote server' },
+    { word: 'USER', explanation: 'A person who operates a computer system' },
+    { word: 'VERIFY', explanation: 'To check that something is correct and genuine' },
+    { word: 'VIRUS', explanation: 'Malicious code that copies itself and spreads' },
+    { word: 'WEB', explanation: 'The system of linked pages accessed through a browser' },
+    { word: 'WIFI', explanation: 'Wireless networking using radio waves' },
+    { word: 'WIRELESS', explanation: 'Networked without cables' },
+    { word: 'WORM', explanation: 'Self-copying malware that spreads across networks without a host program' },
 ];
 
-let hintCache = [...FALLBACK_HINTS];
+// Definitions are upgraded from the Datamuse API at startup: exact-word
+// lookups ("sp=") for the curated terms above, keeping only senses that
+// read as computing definitions and don't give the word away. Terms whose
+// API senses don't pass keep their built-in definition, so hints are
+// coherent with or without the network.
+let hintCache = [...HINT_WORDS];
 let hintsLoaded = false;
 let loadingHints = false;
 
-async function loadHintsFromAPI() {
-    if (loadingHints) return;
-    if (hintsLoaded && hintCache.length > 0) return;
-    
-    loadingHints = true;
-    logger.info('🔄 Loading hints from Datamuse API...');
-    
-    try {
-        const words = ["software", "hardware", "algorithm", "data", "network", "database", "programming", "debugging", "compiler", "encryption"];
-        const fetchPromises = words.map(word =>
-            fetch(`https://api.datamuse.com/words?ml=${word}&md=d&max=500`, { signal: AbortSignal.timeout(8000) })
-                .then(res => {
-                    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                    return res.json();
-                })
-                .catch(() => [])
-        );
+const PROGRAMMING_KEYWORDS = [
+    'computer', 'program', 'software', 'data', 'code', 'language',
+    'machine', 'system', 'network', 'file', 'digital', 'information', 'electronic',
+];
 
-        const results = await Promise.all(fetchPromises);
-        const apiHints = [];
-
-        results.forEach(definitions => {
-            definitions.forEach(definition => {
-                if (definition.defs && definition.defs.length > 0) {
-                    const programmingDefs = definition.defs.filter(def =>
-                        ['software', 'programmer', 'computer programming', 'programming', 'computer', 'web development', 'virus']
-                        .some(keyword => def.toLowerCase().includes(keyword)) &&
-                        !def.includes(definition.word) &&
-                        !/Acronym|acronym|Abbreviation|Initialism|misspell|radio|misspelling|Alternative spelling|short for|Alternative|abbr/gi.test(def)
-                    );
-                    if (programmingDefs.length > 0 && definition.word.length < 10) {
-                        apiHints.push({
-                            word: definition.word.toUpperCase(),
-                            explanation: programmingDefs[0].replace(/\b(adj|n|adv|v)\b/gi, '').trim()
-                        });
-                    }
-                }
-            });
-        });
-        
-        if (apiHints.length > 0) {
-            hintCache = apiHints;
-        } else {
-            logger.warn('⚠️ No hints from API, keeping fallback hints');
-        }
-
-        for (let i = hintCache.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [hintCache[i], hintCache[j]] = [hintCache[j], hintCache[i]];
-        }
-
-        hintsLoaded = true;
-        loadingHints = false;
-        logger.info('✅ Hints ready:', hintCache.length);
-
-        return hintCache;
-    } catch (error) {
-        logger.error('❌ Failed to load hints:', error);
-        loadingHints = false;
-        useFallbackHints();
-        return hintCache;
+async function fetchDefinition(word) {
+    const url = `https://api.datamuse.com/words?sp=${encodeURIComponent(word.toLowerCase())}&md=d&max=5`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`Datamuse HTTP ${res.status}`);
+    const results = await res.json();
+    const entry = results.find(r => r.word && r.word.toLowerCase() === word.toLowerCase());
+    if (!entry?.defs) return null;
+    const wholeWord = new RegExp(`\\b${word}\\b`, 'i');
+    for (const raw of entry.defs) {
+        const def = raw.split('\t').pop().trim().replace(/\s+/g, ' ');
+        if (def.length < 15 || def.length > 160) continue;
+        if (wholeWord.test(def)) continue;
+        if (!PROGRAMMING_KEYWORDS.some(k => def.toLowerCase().includes(k))) continue;
+        return def;
     }
+    return null;
 }
 
-function useFallbackHints() {
-    hintCache = [...FALLBACK_HINTS];
-    hintsLoaded = true;
-    logger.info('📋 Fallback hints ready:', hintCache.length);
+async function loadHintsFromAPI() {
+    if (loadingHints || hintsLoaded) return hintCache;
+    loadingHints = true;
+    try {
+        const resolved = [];
+        for (let i = 0; i < HINT_WORDS.length; i += 12) {
+            const batch = HINT_WORDS.slice(i, i + 12);
+            const defs = await Promise.all(batch.map(h => fetchDefinition(h.word).catch(() => null)));
+            batch.forEach((hint, idx) => {
+                resolved.push({ word: hint.word, explanation: defs[idx] || hint.explanation });
+            });
+        }
+        hintCache = resolved;
+        logger.info(`✅ Hint definitions loaded from Datamuse (${resolved.filter((h, i) => h.explanation !== HINT_WORDS[i].explanation).length}/${resolved.length} from API)`);
+    } catch (error) {
+        logger.error('❌ Hint definition load failed, keeping built-in definitions:', error);
+    } finally {
+        hintsLoaded = true;
+        loadingHints = false;
+    }
+    return hintCache;
 }
 
 function getHintsForPhrase(phrase, count = 10) {
-    const availableHints = hintCache.filter(hint => {
-        const word = hint.word;
-        for (let i = 0; i < word.length; i++) {
-            if (!phrase.toLowerCase().includes(word[i].toLowerCase())) {
-                return false;
-            }
-        }
-        return true;
-    });
-    
+    const phraseLower = phrase.toLowerCase();
+    const availableHints = hintCache.filter(hint =>
+        [...hint.word].every(ch => phraseLower.includes(ch.toLowerCase()))
+    );
+
     const shuffled = [...availableHints];
     for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    
+
     return shuffled.slice(0, count);
 }
 
@@ -124,4 +160,10 @@ function formatHintsForClient(phrase, hints) {
     }));
 }
 
-module.exports = { loadHintsFromAPI, getHintsForPhrase, formatHintsForClient, getHintStatus: () => ({ hintsLoaded, hintCount: hintCache.length }) };
+module.exports = {
+    HINT_WORDS,
+    loadHintsFromAPI,
+    getHintsForPhrase,
+    formatHintsForClient,
+    getHintStatus: () => ({ hintsLoaded, hintCount: hintCache.length }),
+};

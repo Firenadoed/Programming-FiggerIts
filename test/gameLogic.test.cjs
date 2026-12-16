@@ -95,6 +95,21 @@ test('parseWikipediaExtract strips parentheticals and rejects unusable extracts'
     assert.equal(parseWikipediaExtract('', 'easy'), null);
 });
 
+test('curated hint words are coherent: definitions never contain the word', () => {
+    const { HINT_WORDS, getHintsForPhrase } = require('../src/hints');
+    assert.ok(HINT_WORDS.length >= 40);
+    for (const hint of HINT_WORDS) {
+        assert.equal(new RegExp(`\\b${hint.word}\\b`, 'i').test(hint.explanation), false,
+            `${hint.word} definition gives away its own word: ${hint.explanation}`);
+    }
+    const hints = getHintsForPhrase('A byte consists of eight bits', 10);
+    assert.ok(hints.length > 0);
+    for (const hint of hints) {
+        assert.ok([...hint.word].every(ch => 'a byte consists of eight bits'.includes(ch.toLowerCase())),
+            `hint ${hint.word} uses letters not in the phrase`);
+    }
+});
+
 test('formatHintsForClient never includes the hint word', () => {
     const phrase = 'CODE';
     const hints = [{ word: 'CODE', explanation: 'Instructions for a computer' }];
