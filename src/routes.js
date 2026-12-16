@@ -490,7 +490,7 @@ function registerRoutes(app) {
 
     app.get('/api/leaderboard', async (req, res) => {
         try {
-            const users = await User.find({}, 'username bestTime bestWS MMR')
+            const users = await User.find({}, 'username bestTime bestWS MMR -_id')
                 .sort({ MMR: -1 })
                 .limit(50);
         
