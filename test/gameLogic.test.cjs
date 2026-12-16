@@ -157,6 +157,13 @@ test('selectHintsForPhrase degrades gracefully when coverage is impossible', () 
     assert.equal(selected.length, 2); // best effort: returns what exists, no crash/hang
 });
 
+test('external API endpoints default to public URLs and are env-configurable', () => {
+    const { DATAMUSE_BASE_URL, WIKIPEDIA_API_URL } = require('../src/config');
+    assert.ok(DATAMUSE_BASE_URL.startsWith('https://'), DATAMUSE_BASE_URL);
+    assert.ok(WIKIPEDIA_API_URL.startsWith('https://'), WIKIPEDIA_API_URL);
+    assert.equal(DATAMUSE_BASE_URL.endsWith('/'), false);
+});
+
 test('formatHintsForClient never includes the hint word', () => {
     const phrase = 'CODE';
     const hints = [{ word: 'CODE', explanation: 'Instructions for a computer' }];

@@ -4,6 +4,7 @@
 // sense exists (see loadHintsFromAPI) — the word list itself never
 // changes, so hints stay coherent regardless of the network.
 const logger = require('./logger');
+const { DATAMUSE_BASE_URL } = require('./config');
 const { generateLettermap } = require('./gameLogic');
 
 const HINT_WORDS = [
@@ -94,7 +95,7 @@ const PROGRAMMING_KEYWORDS = [
 ];
 
 async function fetchDefinition(word) {
-    const url = `https://api.datamuse.com/words?sp=${encodeURIComponent(word.toLowerCase())}&md=d&max=5`;
+    const url = `${DATAMUSE_BASE_URL}/words?sp=${encodeURIComponent(word.toLowerCase())}&md=d&max=5`;
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`Datamuse HTTP ${res.status}`);
     const results = await res.json();
@@ -160,7 +161,7 @@ async function fetchExpansionPool(curatedLowercase, onBatch) {
         const sizeBefore = pool.size;
         const batch = seeds.slice(i, i + 8);
         const results = await Promise.allSettled(batch.map(seed => {
-            const url = `https://api.datamuse.com/words?ml=${encodeURIComponent(seed)}&topics=programming,computer,science&md=df&max=100`;
+            const url = `${DATAMUSE_BASE_URL}/words?ml=${encodeURIComponent(seed)}&topics=programming,computer,science&md=df&max=100`;
             return fetch(url, { signal: AbortSignal.timeout(8000) }).then(r => {
                 if (!r.ok) throw new Error(`Datamuse HTTP ${r.status}`);
                 return r.json();

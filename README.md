@@ -94,6 +94,8 @@ cp .env.example .env        # Windows: copy .env.example .env
 | `CLIENT_ORIGIN`  | No       | Socket.IO CORS origin (defaults to `localhost:PORT`)                        |
 | `TRUST_PROXY`    | No       | Set to `1` only behind a trusted proxy (Render/Railway) for correct rate-limit IPs |
 | `NODE_ENV`       | No       | `production` enables Secure cookies                                         |
+| `DATAMUSE_BASE_URL` | No    | Override the Datamuse API base URL (default `https://api.datamuse.com`)     |
+| `WIKIPEDIA_API_URL` | No    | Override the Wikipedia Action API endpoint (default `https://en.wikipedia.org/w/api.php`) |
 
 > The server exits immediately on startup if `JWT_SECRET` or `MONGODB_URI` is missing.
 

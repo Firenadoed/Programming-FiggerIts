@@ -4,6 +4,7 @@
 // phrase and the second its explanation. Anything unusable is filtered
 // out, and the hand-written phrases in phrases.js remain the fallback.
 const logger = require('./logger');
+const { WIKIPEDIA_API_URL } = require('./config');
 const { GAME_PHRASES } = require('./phrases');
 
 const SEED_TERMS = {
@@ -84,7 +85,7 @@ function parseWikipediaExtract(extract, difficulty) {
 }
 
 async function fetchBatch(titles, difficulty) {
-    const url = new URL('https://en.wikipedia.org/w/api.php');
+    const url = new URL(WIKIPEDIA_API_URL);
     url.search = new URLSearchParams({
         action: 'query',
         prop: 'extracts',
