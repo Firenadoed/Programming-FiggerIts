@@ -3107,3 +3107,73 @@ body::before {
         width: min(560px, 100%);
     }
 }
+
+/* ============================================================
+   MENU v8 — small fixes only:
+   equal pill size + ink text + centered labels, chat input-row
+   padding/gap, Logout/sound aligned at the same height.
+   ============================================================ */
+
+.buttoncase .buttons {
+    height: 56px;
+    text-align: center;
+}
+
+.buttoncase .buttons:first-child {
+    width: var(--menu-pill-width);
+    height: 56px;
+    color: var(--menu-pill-ink);
+}
+
+.buttoncase .buttons:hover,
+.buttoncase .buttons:focus-visible,
+.buttoncase .buttons:first-child:hover,
+.buttoncase .buttons:first-child:focus-visible {
+    width: var(--menu-pill-width);
+    height: 56px;
+}
+
+/* Chat input row: 10px around it, 8px gap before Send */
+.textbox {
+    display: flex;
+    flex-direction: column;
+}
+
+#messages {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    margin-bottom: 10px;
+}
+
+#messageInput {
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    width: calc(80% - 10px);
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+#sendButton {
+    top: auto;
+    bottom: 10px;
+    left: calc(80% + 8px);
+    width: calc(20% - 18px);
+    height: 36px;
+}
+
+/* Logout + sound: same height, same top edge */
+#muteToggle {
+    height: 36px;
+    top: 12px;
+}
+
+.buttoncase .buttons:last-child {
+    height: 36px;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
