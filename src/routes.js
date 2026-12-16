@@ -23,7 +23,12 @@ function registerRoutes(app) {
             if (!username || !password) {
                 return res.status(400).json({ error: 'Username and password required' });
             }
-        
+            // Reject non-string JSON types (e.g. {"$ne": null} operator
+            // objects) before they can reach queries or bcrypt.
+            if (typeof username !== 'string' || typeof password !== 'string') {
+                return res.status(400).json({ error: 'Username and password must be strings' });
+            }
+
             if (username.length < 3) {
                 return res.status(400).json({ error: 'Username must be at least 3 characters' });
             }
@@ -74,7 +79,10 @@ function registerRoutes(app) {
             if (!username || !password) {
                 return res.status(400).json({ error: 'Username and password required' });
             }
-        
+            if (typeof username !== 'string' || typeof password !== 'string') {
+                return res.status(400).json({ error: 'Username and password must be strings' });
+            }
+
             const user = await User.findOne({ username });
 
             // Always run a bcrypt compare (against a dummy hash when the user
@@ -235,7 +243,7 @@ function registerRoutes(app) {
             const { sessionId, letter, tileNumber } = req.body;
             const username = req.user.username;
         
-            if (!sessionId || !letter) {
+            if (typeof sessionId !== 'string' || !sessionId || !letter) {
                 return res.status(400).json({ error: 'Missing required fields' });
             }
         
@@ -362,7 +370,7 @@ function registerRoutes(app) {
             const { sessionId } = req.body;
             const username = req.user.username;
         
-            if (!sessionId) {
+            if (typeof sessionId !== 'string' || !sessionId) {
                 return res.status(400).json({ error: 'Missing session ID' });
             }
         
@@ -467,7 +475,7 @@ function registerRoutes(app) {
             const { sessionId } = req.body;
             const username = req.user.username;
         
-            if (sessionId) {
+            if (typeof sessionId === 'string' && sessionId) {
                 await GameSession.deleteOne({ sessionId, username });
             }
         
@@ -500,6 +508,9 @@ function registerRoutes(app) {
     app.post('/api/hints', verifyToken, async (req, res) => {
         try {
             const { sessionId } = req.body;
+            if (typeof sessionId !== 'string' || !sessionId) {
+                return res.status(400).json({ error: 'Missing session ID' });
+            }
             const session = await GameSession.findOne({ sessionId, username: req.user.username });
             if (!session) {
                 return res.status(404).json({ error: 'Session not found' });

@@ -256,6 +256,37 @@ test('failed auth clears stale cookies so the client stops retrying validate', a
         `expected authSession cookie cleared, got ${JSON.stringify(cleared)}`);
 });
 
+test('non-string JSON types are rejected (NoSQL operator injection)', async () => {
+    const res = await post('/login', { username: { $ne: null }, password: 'password123' });
+    assert.equal(res.status, 400);
+    const reg = await post('/register', { username: 'victimuser', password: { $gt: '' } });
+    assert.equal(reg.status, 400);
+});
+
+test('malformed cookie encoding yields 401, not a 500', async () => {
+    const res = await get('/api/auth/validate', { Cookie: 'authToken=%E0%A4%A; authSession=1' });
+    assert.equal(res.status, 401);
+});
+
+test('malformed JSON body returns a JSON 400, not an HTML error page', async () => {
+    const result = await new Promise((resolve, reject) => {
+        const req = http.request(base + '/login', {
+            method: 'POST',
+            agent: false,
+            headers: { 'Content-Type': 'application/json', 'Content-Length': 4 },
+        }, res => {
+            const chunks = [];
+            res.on('data', c => chunks.push(c));
+            res.on('end', () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString() }));
+        });
+        req.on('error', reject);
+        req.write('{bad');
+        req.end();
+    });
+    assert.equal(result.status, 400);
+    assert.match(result.text, /Invalid JSON/);
+});
+
 test('index page ships a CSP that bans inline handlers, and contains none', async () => {
     const res = await get('/');
     assert.equal(res.status, 200);

@@ -86,6 +86,19 @@ function start(portOverride) {
 
     registerRoutes(app);
 
+    // JSON 404 for unknown API routes + generic error handling (no stack
+    // traces or HTML error pages leak to clients, e.g. malformed JSON).
+    app.use('/api', (req, res) => {
+        res.status(404).json({ error: 'Not found' });
+    });
+    app.use((err, req, res, _next) => {
+        if (err?.type === 'entity.parse.failed' || err instanceof SyntaxError) {
+            return res.status(400).json({ error: 'Invalid JSON' });
+        }
+        logger.error('Unhandled error:', err);
+        return res.status(500).json({ error: 'Server error' });
+    });
+
     mongoose
         .connect(MONGODB_URI)
         .then(() => logger.info('✅ MongoDB connected'))

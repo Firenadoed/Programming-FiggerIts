@@ -5,7 +5,13 @@ function tokenFromCookieHeader(cookieHeader) {
     if (!cookieHeader) return null;
     for (const part of cookieHeader.split(';')) {
         const [name, ...rest] = part.trim().split('=');
-        if (name === 'authToken') return decodeURIComponent(rest.join('='));
+        if (name === 'authToken') {
+            try {
+                return decodeURIComponent(rest.join('='));
+            } catch {
+                return null; // malformed percent-encoding in a client-supplied cookie
+            }
+        }
     }
     return null;
 }
