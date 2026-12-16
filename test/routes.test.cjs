@@ -214,6 +214,19 @@ test('session resume returns resumable state without leaking the phrase', async 
     assert.equal(forbidden.status, 404);
 });
 
+test('concurrent wrong guesses each cost a heart (no lost updates)', async () => {
+    const startRes = await post('/api/game/start', undefined, auth);
+    const started = await startRes.json();
+    const wrongs = ['Z', 'X', 'Q', 'J', 'K'];
+    const responses = await Promise.all(wrongs.map(letter =>
+        post('/api/game/guess', { sessionId: started.sessionId, letter, tileNumber: 1 }, auth)
+            .then(r => r.json())
+    ));
+    const heartsSeen = responses.map(r => r.hearts).sort((a, b) => a - b);
+    assert.deepEqual(heartsSeen, [0, 1, 2, 3, 4]);
+    assert.equal(responses.filter(r => r.gameOver).length, 1);
+});
+
 test('hints endpoint derives hints from the session, masking words', async () => {
     const res = await post('/api/hints', { sessionId }, auth);
     assert.equal(res.status, 200);

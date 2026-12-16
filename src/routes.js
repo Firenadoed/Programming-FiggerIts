@@ -13,6 +13,21 @@ const { getHintsForPhrase, formatHintsForClient, getHintStatus } = require('./hi
 // reveal whether an account exists.
 const DUMMY_PASSWORD_HASH = '$2b$10$IPDRjZ7GmPeLi4THw5N1zO2f4FHrKkin7FTGr4lLFpMO/k14eQF02';
 
+// Serialize guess/complete handling per game session: concurrent requests
+// would otherwise read-modify-save the same document and silently lose
+// heart/score updates (rapid typing across tiles).
+const sessionQueues = new Map();
+function enqueueSessionTask(sessionId, task) {
+    const prev = sessionQueues.get(sessionId) || Promise.resolve();
+    const run = prev.then(task, task);
+    const tail = run.then(() => {}, () => {});
+    sessionQueues.set(sessionId, tail);
+    tail.then(() => {
+        if (sessionQueues.get(sessionId) === tail) sessionQueues.delete(sessionId);
+    });
+    return run;
+}
+
 function registerRoutes(app) {
     // ==================== AUTHENTICATION ROUTES ====================
 
@@ -238,9 +253,14 @@ function registerRoutes(app) {
         }
     });
 
-    app.post('/api/game/guess', verifyToken, async (req, res) => {
+    app.post('/api/game/guess', verifyToken, (req, res) => {
+        const sessionId = req.body?.sessionId;
+        if (typeof sessionId !== 'string' || !sessionId) {
+            return res.status(400).json({ error: 'Missing required fields' });
+        }
+        return enqueueSessionTask(sessionId, async () => {
         try {
-            const { sessionId, letter, tileNumber } = req.body;
+            const { letter, tileNumber } = req.body;
             const username = req.user.username;
         
             if (typeof sessionId !== 'string' || !sessionId || !letter) {
@@ -361,13 +381,18 @@ function registerRoutes(app) {
             logger.error('Error processing guess:', error);
             res.status(500).json({ error: 'Failed to process guess' });
         }
+        });
     });
 
     // ==================== COMPLETE LEVEL ROUTE ====================
 
-    app.post('/api/game/complete', verifyToken, async (req, res) => {
+    app.post('/api/game/complete', verifyToken, (req, res) => {
+        const sessionId = req.body?.sessionId;
+        if (typeof sessionId !== 'string' || !sessionId) {
+            return res.status(400).json({ error: 'Missing session ID' });
+        }
+        return enqueueSessionTask(sessionId, async () => {
         try {
-            const { sessionId } = req.body;
             const username = req.user.username;
         
             if (typeof sessionId !== 'string' || !sessionId) {
@@ -468,6 +493,7 @@ function registerRoutes(app) {
             logger.error('Error completing level:', error);
             res.status(500).json({ error: 'Failed to complete level' });
         }
+        });
     });
 
     app.post('/api/game/restart', verifyToken, async (req, res) => {

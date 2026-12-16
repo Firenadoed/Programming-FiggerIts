@@ -847,7 +847,7 @@ function updateHeartCount(hearts) {
     }
     if (hearts === 0) {
         unclickable2.style.display = "block";
-        gameover.style.display = 'block';
+        gameover.style.display = ''; // stylesheet flex layout applies
         gameoversound();
         bgmusic.pause();
     }
@@ -899,7 +899,7 @@ function showGameComplete(score, time, explanation, source) {
 function showGameOver(phrase, explanation, source) {
     localStorage.removeItem('gameSessionId');
     unclickable2.style.display = "block";
-    gameover.style.display = 'block';
+    gameover.style.display = ''; // stylesheet flex layout applies
     document.querySelector('.gamecontainers').style.display = 'none';
     const gameOverPhrase = document.getElementById('gameOverPhrase');
     if (gameOverPhrase) gameOverPhrase.textContent = 'The phrase was: ' + phrase + (explanation ? ' — ' + explanation : '') + sourceCredit(source);
@@ -1029,11 +1029,22 @@ function padNumber(number) {
 // audio.play() returns a promise that rejects when autoplay is blocked
 // (e.g. no prior user gesture, or a mere mouseover hover). Swallow the
 // rejection everywhere so it never surfaces as an uncaught error.
+// The mute toggle gates ALL sound (music + SFX) here, and persists.
+let soundMuted = localStorage.getItem('muted') === '1';
+
 function playSafely(audio) {
+    if (soundMuted) return;
     try {
         const p = audio.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch {}
+}
+
+if (soundMuted) {
+    bgmusic.pause();
+    muteToggle.style.backgroundImage = 'url(images/mute.png)';
+    muteToggle.setAttribute('aria-pressed', 'true');
+    muteToggle.setAttribute('aria-label', 'Unmute sound');
 }
 
 function playBackgroundMusic() {
@@ -1267,15 +1278,18 @@ function forceLogout() {
 
 bgmusic.volume = 0.2;
 muteToggle.addEventListener('click', () => {
-    if (bgmusic.paused) {
-        playBackgroundMusic();
-        muteToggle.style.backgroundColor = 'white';
-        muteToggle.style.backgroundImage = 'url(images/unmute.png)';
-    } else {
+    soundMuted = !soundMuted;
+    localStorage.setItem('muted', soundMuted ? '1' : '0');
+    muteToggle.style.backgroundColor = 'white';
+    if (soundMuted) {
         bgmusic.pause();
-        muteToggle.style.backgroundColor = 'white';
         muteToggle.style.backgroundImage = 'url(images/mute.png)';
+    } else {
+        playBackgroundMusic();
+        muteToggle.style.backgroundImage = 'url(images/unmute.png)';
     }
+    muteToggle.setAttribute('aria-pressed', String(soundMuted));
+    muteToggle.setAttribute('aria-label', soundMuted ? 'Unmute sound' : 'Mute sound');
 });
 
 // ==================== CHAT ====================

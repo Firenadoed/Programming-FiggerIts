@@ -3618,3 +3618,103 @@ body::before {
     outline: 3px solid var(--menu-pill-yellow);
     outline-offset: 3px;
 }
+
+/* ============================================================
+   GAME OVER SCREEN — content-sized modal in normal flow
+   (was a fixed 500px box with absolutely-positioned children
+   overlapping the text and clipping at small widths)
+   ============================================================ */
+
+.unclickable2 {
+    backdrop-filter: blur(3px);
+}
+
+#gameover {
+    width: min(480px, 92vw);
+    height: auto;
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: var(--space-6);
+    gap: var(--space-4);
+    background: linear-gradient(165deg, var(--color-panel-hi), var(--color-panel-lo));
+    border: 1px solid var(--color-border-soft);
+    border-top: 3px solid var(--color-wrong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-board);
+    font-family: var(--font-menu);
+    color: var(--color-text);
+}
+
+#gameover h1 {
+    font-family: var(--font-menu);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--color-wrong);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+#gameOverPhrase {
+    font-family: var(--font-menu);
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+    color: var(--color-text);
+    text-align: center;
+    margin: 0;
+}
+
+#lostpic {
+    position: static;
+    transform: none;
+    width: min(260px, 70vw);
+    height: auto;
+    margin: 0;
+    opacity: 1;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+}
+
+#startagane,
+#menubtn {
+    position: static;
+    transform: none;
+    left: auto;
+    top: auto;
+    width: var(--menu-pill-width);
+    height: 56px;
+    margin: 0;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--menu-pill-ink);
+    font-family: var(--font-menu);
+    font-size: 19px;
+    font-weight: 600;
+    box-shadow: 0 5px 0 rgba(11, 93, 134, 0.45), var(--shadow-card);
+}
+
+#startagane {
+    background: var(--menu-pill-yellow);
+    color: var(--menu-pill-ink);
+}
+
+#menubtn {
+    background: var(--menu-pill-white);
+    color: var(--menu-pill-ink);
+}
+
+#startagane:hover,
+#menubtn:hover {
+    width: var(--menu-pill-width);
+    height: 56px;
+    font-size: 19px;
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    text-shadow: none;
+}
+
+#startagane:active,
+#menubtn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(11, 93, 134, 0.45);
+}
