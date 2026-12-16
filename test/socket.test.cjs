@@ -119,6 +119,36 @@ test('multiplayer: matchmaking pairs two clients and a solved phrase produces wi
     }
 });
 
+test('leaving mid-match notifies the opponent and ends the game', { timeout: 20000 }, async () => {
+    const token1 = await makeToken('leaverone');
+    const token2 = await makeToken('stayerone');
+    const c1 = await connect(token1);
+    const c2 = await connect(token2);
+
+    try {
+        const found1 = waitFor(c1, 'match found');
+        const found2 = waitFor(c2, 'match found');
+        c1.emit('addmatch');
+        c2.emit('addmatch');
+        const [m1] = await Promise.all([found1, found2]);
+
+        const disconnected = waitFor(c2, 'opponent_disconnected', 3000);
+        c1.emit('leave_game');
+        const notice = await disconnected;
+        assert.ok(notice);
+
+        // The game is gone server-side: further guesses are rejected.
+        const resultPromise = waitFor(c1, 'guess_result', 3000).catch(() => null);
+        c1.emit('multiplayer_guess', { gameId: m1.gameId, letter: 'A', tileNumber: 1 });
+        const result = await resultPromise;
+        assert.ok(result && result.correct === false && /not found|finished/.test(result.error || result.message || ''),
+            `expected rejected guess after leaving, got ${JSON.stringify(result)}`);
+    } finally {
+        c1.disconnect();
+        c2.disconnect();
+    }
+});
+
 test('chat is rate-limited per socket', { timeout: 20000 }, async () => {
     const token1 = await makeToken('chatterone');
     const token2 = await makeToken('chattertwo');

@@ -45,6 +45,21 @@ function initSocket(httpServer, corsOrigin) {
         }
     });
 
+    // Ends any active multiplayer game for this socket and notifies the
+    // opponent. Shared by disconnect and the explicit leave_game event
+    // (sent when a player backs out to the menu mid-match).
+    function endGameForSocket(socket) {
+        for (const [gameId, game] of activeMultiplayerGames) {
+            if (game.player1.socketId === socket.id || game.player2.socketId === socket.id) {
+                const opponent = game.player1.socketId === socket.id ? game.player2 : game.player1;
+                io.to(opponent.socketId).emit('opponent_disconnected', {
+                    message: 'Your opponent disconnected'
+                });
+                activeMultiplayerGames.delete(gameId);
+            }
+        }
+    }
+
     io.on("connection", (socket) => {
         logger.info(`🔌 User connected: ${socket.user.username}`);
     
@@ -95,6 +110,10 @@ function initSocket(httpServer, corsOrigin) {
             findMatches();
         });
     
+        socket.on('leave_game', () => {
+            endGameForSocket(socket);
+        });
+
         socket.on('dcmatch', () => {
             const index = matchmakingQueue.findIndex(u => u.socketId === socket.id);
             if (index !== -1) {
@@ -251,15 +270,7 @@ function initSocket(httpServer, corsOrigin) {
                 matchmakingQueue.splice(index, 1);
             }
         
-            for (const [gameId, game] of activeMultiplayerGames) {
-                if (game.player1.socketId === socket.id || game.player2.socketId === socket.id) {
-                    const opponent = game.player1.socketId === socket.id ? game.player2 : game.player1;
-                    io.to(opponent.socketId).emit('opponent_disconnected', {
-                        message: 'Your opponent disconnected'
-                    });
-                    activeMultiplayerGames.delete(gameId);
-                }
-            }
+            endGameForSocket(socket);
         
             try {
                 await User.findOneAndUpdate(

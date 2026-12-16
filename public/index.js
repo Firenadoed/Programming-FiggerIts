@@ -991,7 +991,10 @@ function buttonclicksound() {
 function mainmenus() {
     stopTimer();
     buttonclicksound();
-    if (socket) socket.emit('dcmatch');
+    if (socket) {
+        socket.emit('dcmatch');
+        if (isMultiplayer) socket.emit('leave_game'); // end the match server-side + notify opponent
+    }
     currentHearts = 5;
     currentLevel = 1;
     isMultiplayer = false;
