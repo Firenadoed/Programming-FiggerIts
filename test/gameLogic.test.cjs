@@ -110,6 +110,34 @@ test('curated hint words are coherent: definitions never contain the word', () =
     }
 });
 
+test('selectHintsForPhrase covers every distinct phrase letter when possible', () => {
+    const { selectHintsForPhrase } = require('../src/hints');
+    const pool = [
+        { word: 'BEAD', explanation: 'x' },
+        { word: 'CAFE', explanation: 'x' },
+        { word: 'DEAF', explanation: 'x' },
+        { word: 'CHEF', explanation: 'x' },
+        { word: 'HIGH', explanation: 'x' },
+        { word: 'JIG', explanation: 'x' },
+        { word: 'JAZZ', explanation: 'x' }, // contains Z, not in phrase -> ineligible
+    ];
+    for (let trial = 0; trial < 20; trial++) {
+        const selected = selectHintsForPhrase(pool, 'abcdefghij', 5);
+        assert.equal(selected.length, 5);
+        const covered = new Set(selected.flatMap(h => [...h.word.toLowerCase()]));
+        assert.deepEqual([...covered].sort(), [...'abcdefghij'].sort(),
+            `trial ${trial}: hints ${selected.map(h => h.word)} miss some phrase letter`);
+        assert.equal(selected.some(h => h.word === 'JAZZ'), false);
+    }
+});
+
+test('selectHintsForPhrase degrades gracefully when coverage is impossible', () => {
+    const { selectHintsForPhrase } = require('../src/hints');
+    const pool = [{ word: 'AB', explanation: 'x' }, { word: 'BC', explanation: 'x' }];
+    const selected = selectHintsForPhrase(pool, 'abcd', 10);
+    assert.equal(selected.length, 2); // best effort: returns what exists, no crash/hang
+});
+
 test('formatHintsForClient never includes the hint word', () => {
     const phrase = 'CODE';
     const hints = [{ word: 'CODE', explanation: 'Instructions for a computer' }];

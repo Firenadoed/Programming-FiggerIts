@@ -213,19 +213,86 @@ async function loadHintsFromAPI() {
     return hintCache;
 }
 
-function getHintsForPhrase(phrase, count = 10) {
-    const phraseLower = phrase.toLowerCase();
-    const availableHints = hintCache.filter(hint =>
-        [...hint.word].every(ch => phraseLower.includes(ch.toLowerCase()))
+// Randomized greedy set-cover: shuffle the eligible pool, then repeatedly
+// take the word covering the most still-uncovered phrase letters (ties
+// broken by shuffle order), fill any remaining slots at random. The
+// supplied hints therefore collectively contain every distinct letter of
+// the phrase whenever the vocabulary makes that possible within `count`.
+function selectHintsForPhrase(pool, phrase, count = 10) {
+    const phraseLetters = new Set(phrase.toLowerCase().replace(/[^a-z]/g, '').split(''));
+    const eligible = pool.filter(hint =>
+        [...hint.word].every(ch => phraseLetters.has(ch.toLowerCase()))
     );
 
-    const shuffled = [...availableHints];
+    const shuffled = [...eligible];
     for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    return shuffled.slice(0, count);
+    const uncovered = new Set(phraseLetters);
+    const chosen = [];
+    const used = new Set();
+    while (chosen.length < count && uncovered.size > 0) {
+        let best = null;
+        let bestGain = 0;
+        for (const hint of shuffled) {
+            if (used.has(hint)) continue;
+            const gain = [...new Set(hint.word.toLowerCase())].filter(ch => uncovered.has(ch)).length;
+            if (gain > bestGain) {
+                best = hint;
+                bestGain = gain;
+                if (gain === uncovered.size) break;
+            }
+        }
+        if (!best || bestGain === 0) break;
+        chosen.push(best);
+        used.add(best);
+        for (const ch of best.word.toLowerCase()) uncovered.delete(ch);
+    }
+
+    // Swap improvement: if letters remain uncovered, try replacing a
+    // chosen word with an unchosen one that covers a missing letter
+    // without losing net coverage. Keeps the count fixed.
+    const coveredBy = list => new Set(list.flatMap(h => [...h.word.toLowerCase()]));
+    let guard = 0;
+    while (uncovered.size > 0 && chosen.length > 0 && guard++ < 50) {
+        let improved = false;
+        outer:
+        for (const letter of uncovered) {
+            for (const cand of shuffled) {
+                if (used.has(cand) || !cand.word.toLowerCase().includes(letter)) continue;
+                for (let idx = 0; idx < chosen.length; idx++) {
+                    const trial = [...chosen];
+                    trial[idx] = cand;
+                    const missing = [...phraseLetters].filter(ch => !coveredBy(trial).has(ch)).length;
+                    if (missing < uncovered.size) {
+                        used.delete(chosen[idx]);
+                        chosen[idx] = cand;
+                        used.add(cand);
+                        uncovered.clear();
+                        for (const ch of phraseLetters) if (!coveredBy(chosen).has(ch)) uncovered.add(ch);
+                        improved = true;
+                        break outer;
+                    }
+                }
+            }
+        }
+        if (!improved) break;
+    }
+
+    for (const hint of shuffled) {
+        if (chosen.length >= count) break;
+        if (!used.has(hint)) {
+            chosen.push(hint);
+            used.add(hint);
+        }
+    }
+    return chosen;
+}
+
+function getHintsForPhrase(phrase, count = 10) {
+    return selectHintsForPhrase(hintCache, phrase, count);
 }
 
 // Hints are sent without the hint word itself (only its length and the tile
@@ -242,6 +309,7 @@ function formatHintsForClient(phrase, hints) {
 module.exports = {
     HINT_WORDS,
     loadHintsFromAPI,
+    selectHintsForPhrase,
     getHintsForPhrase,
     formatHintsForClient,
     getHintStatus: () => ({ hintsLoaded, hintCount: hintCache.length }),
