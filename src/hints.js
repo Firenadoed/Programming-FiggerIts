@@ -111,6 +111,76 @@ async function fetchDefinition(word) {
     return null;
 }
 
+// Expansion pool: topic seeds plus every curated term as its own seed.
+// Candidates must be plain alphabetic words with a reasonably common
+// frequency and a definition that clearly reads as computing — that
+// filter is what keeps the ~500-word pool coherent instead of random.
+const EXPANSION_SEEDS = [
+    'programming', 'software', 'computer science', 'data', 'internet', 'algorithm',
+    'database', 'network', 'security', 'operating system', 'web development',
+    'mobile app', 'artificial intelligence', 'machine learning', 'data structure',
+    'file system', 'cryptography', 'compiler', 'debugger', 'user interface',
+    'computer graphics', 'video game', 'encoding', 'protocol', 'hardware', 'firmware',
+    'emulator', 'computer vision', 'big data', 'blockchain', 'automation',
+    'electronics', 'signal', 'circuit', 'device', 'user experience', 'testing',
+    'deployment', 'version control', 'code review', 'open source', 'privacy',
+    'authentication', 'authorization', 'compression', 'serialization', 'parsing',
+    'compilation', 'virtualization', 'containers', 'microservices', 'serverless',
+    'monitoring', 'logging', 'profiling', 'optimization', 'scalability',
+    'reliability', 'backend', 'frontend', 'full stack programming', 'embedded systems',
+    'sensor', 'simulation', 'modeling', 'visualization', 'animation', 'rendering',
+    'audio', 'video streaming', 'search engine', 'recommendation system',
+    'web browser', 'email', 'social media', 'data analysis', 'statistics',
+    'mathematics', 'engineering', 'science', 'technology', 'research',
+    'computer networks', 'embedded systems', 'signal processing', 'image processing',
+    'speech recognition', 'text mining', 'information retrieval', 'human computer interaction',
+    'software engineering', 'systems theory', 'information theory', 'coding theory',
+];
+
+const TARGET_HINT_COUNT = 500;
+const STRONG_COMPUTING = /\(computing\)|\(programming\)|computer program|programming language|in computing|computer science|software|operating system|source code|data structure/i;
+
+function pickComputingDefinition(word, defs) {
+    const wholeWord = new RegExp(`\\b${word}\\b`, 'i');
+    for (const raw of defs || []) {
+        const def = raw.split('\t').pop().trim().replace(/\s+/g, ' ');
+        if (def.length < 15 || def.length > 160) continue;
+        if (wholeWord.test(def)) continue;
+        if (def.startsWith('(') && !/^\(computing|^\(programming|^\(technology|^\(internet/i.test(def)) continue;
+        const hits = PROGRAMMING_KEYWORDS.filter(k => def.toLowerCase().includes(k)).length;
+        if (STRONG_COMPUTING.test(def) || hits >= 2) return def;
+    }
+    return null;
+}
+
+async function fetchExpansionPool(curatedLowercase) {
+    const pool = new Map();
+    const seeds = [...new Set([...EXPANSION_SEEDS, ...HINT_WORDS.map(h => h.word.toLowerCase())])];
+    for (let i = 0; i < seeds.length && pool.size < TARGET_HINT_COUNT; i += 8) {
+        const batch = seeds.slice(i, i + 8);
+        const results = await Promise.allSettled(batch.map(seed => {
+            const url = `https://api.datamuse.com/words?ml=${encodeURIComponent(seed)}&topics=programming,computer,science&md=df&max=100`;
+            return fetch(url, { signal: AbortSignal.timeout(8000) }).then(r => {
+                if (!r.ok) throw new Error(`Datamuse HTTP ${r.status}`);
+                return r.json();
+            });
+        }));
+        for (const r of results) {
+            if (r.status !== 'fulfilled') continue;
+            for (const entry of r.value) {
+                const word = (entry.word || '').toLowerCase();
+                if (!/^[a-z]{3,10}$/.test(word) || curatedLowercase.has(word) || pool.has(word)) continue;
+                const freqTag = (entry.tags || []).find(t => t.startsWith('f:'));
+                if (!freqTag || parseFloat(freqTag.slice(2)) < 1) continue;
+                const definition = pickComputingDefinition(word, entry.defs);
+                if (!definition) continue;
+                pool.set(word, { word: word.toUpperCase(), explanation: definition });
+            }
+        }
+    }
+    return [...pool.values()];
+}
+
 async function loadHintsFromAPI() {
     if (loadingHints || hintsLoaded) return hintCache;
     loadingHints = true;
@@ -123,10 +193,19 @@ async function loadHintsFromAPI() {
                 resolved.push({ word: hint.word, explanation: defs[idx] || hint.explanation });
             });
         }
-        hintCache = resolved;
-        logger.info(`✅ Hint definitions loaded from Datamuse (${resolved.filter((h, i) => h.explanation !== HINT_WORDS[i].explanation).length}/${resolved.length} from API)`);
+
+        const curatedLowercase = new Set(HINT_WORDS.map(h => h.word.toLowerCase()));
+        const expanded = await fetchExpansionPool(curatedLowercase);
+        // Random subset when overshot: the pool varies between restarts,
+        // and getHintsForPhrase already shuffles per game.
+        for (let i = expanded.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [expanded[i], expanded[j]] = [expanded[j], expanded[i]];
+        }
+        hintCache = [...resolved, ...expanded].slice(0, TARGET_HINT_COUNT);
+        logger.info(`✅ Hints ready: ${hintCache.length} words (${resolved.length} curated, ${hintCache.length - resolved.length} expanded from Datamuse)`);
     } catch (error) {
-        logger.error('❌ Hint definition load failed, keeping built-in definitions:', error);
+        logger.error('❌ Hint load failed, keeping built-in definitions:', error);
     } finally {
         hintsLoaded = true;
         loadingHints = false;
