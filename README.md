@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://game-wsn3.onrender.com/"><strong>▶ Play live</strong></a> ·
-  <a href="https://github.com/Firenadoed/Programming-FiggerIts-Copy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Firenadoed/Programming-FiggerIts-Copy/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/Firenadoed/Programming-FiggerIts/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Firenadoed/Programming-FiggerIts/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   ·
   <a href="#license">ISC License</a>
 </p>
@@ -80,8 +80,8 @@ Layout and rules live in one place each: tokens/components in `public/style.css`
 ### Setup
 
 ```bash
-git clone https://github.com/Firenadoed/Programming-FiggerIts-Copy.git
-cd Programming-FiggerIts-Copy
+git clone https://github.com/Firenadoed/Programming-FiggerIts.git
+cd Programming-FiggerIts
 npm install
 cp .env.example .env        # Windows: copy .env.example .env
 ```
@@ -181,4 +181,4 @@ Socket.IO events: client → `new message`, `addmatch`, `dcmatch`, `leave_game`,
 
 ## License
 
-ISC — see `package.json`. Third-party content remains under its own licenses above.
+ISC — see [LICENSE](LICENSE). Third-party content remains under its own licenses above.

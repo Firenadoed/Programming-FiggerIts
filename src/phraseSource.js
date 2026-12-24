@@ -100,7 +100,7 @@ async function fetchBatch(titles, difficulty) {
     }).toString();
 
     const res = await fetch(url, {
-        headers: { 'User-Agent': 'FiggeritsGame/1.0 (https://github.com/Firenadoed/Programming-FiggerIts-Copy)' },
+        headers: { 'User-Agent': 'FiggeritsGame/1.0 (https://github.com/Firenadoed/Programming-FiggerIts)' },
         signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`Wikipedia HTTP ${res.status}`);

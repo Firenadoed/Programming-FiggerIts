@@ -31,7 +31,7 @@ function initSocket(httpServer, corsOrigin) {
         }
 
         try {
-            const decoded = jwt.verify(token, JWT_SECRET);
+            const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
 
             // Strict validation
             if (!decoded.username || !decoded.userId) {
@@ -123,6 +123,7 @@ function initSocket(httpServer, corsOrigin) {
         });
     
         socket.on('multiplayer_guess', async (data) => {
+            if (!data || typeof data !== 'object') return;
             const { gameId, letter, tileNumber } = data;
             const game = activeMultiplayerGames.get(gameId);
         
@@ -307,8 +308,13 @@ function initSocket(httpServer, corsOrigin) {
         }
 
         while (matchmakingQueue.length >= 2) {
+            const opponentIndex = matchmakingQueue.findIndex(
+                (u, idx) => idx > 0 && u.username !== matchmakingQueue[0].username
+            );
+            if (opponentIndex === -1) break;
+
+            const [user2] = matchmakingQueue.splice(opponentIndex, 1);
             const user1 = matchmakingQueue.shift();
-            const user2 = matchmakingQueue.shift();
         
             const phrase = getPhraseForLevel(1);
             const gameId = generateSessionId();

@@ -168,3 +168,69 @@ test('chat is rate-limited per socket', { timeout: 20000 }, async () => {
         c2.disconnect();
     }
 });
+
+test('multiplayer_guess ignores null or non-object payloads without crashing', { timeout: 15000 }, async () => {
+    const token = await makeToken('nullpayloaduser');
+    const c1 = await connect(token);
+
+    try {
+        c1.emit('multiplayer_guess', null);
+        c1.emit('multiplayer_guess', 'not-an-object');
+        c1.emit('multiplayer_guess', 42);
+
+        // Verify socket is still alive and responsive after malformed payloads.
+        const resultPromise = waitFor(c1, 'guess_result', 3000);
+        c1.emit('multiplayer_guess', { gameId: 'nonexistent', letter: 'A', tileNumber: 1 });
+        const result = await resultPromise;
+        assert.equal(result.correct, false);
+    } finally {
+        c1.disconnect();
+    }
+});
+
+test('matchmaking does not pair two sockets with the same username', { timeout: 20000 }, async () => {
+    const tokenSame = await makeToken('selfmatchuser');
+    const tokenOther = await makeToken('otherqueueuser');
+    const c1 = await connect(tokenSame);
+    const c2 = await connect(tokenSame);
+    let c3;
+
+    try {
+        let matched = false;
+        const onMatch = () => { matched = true; };
+        c1.on('match found', onMatch);
+        c2.on('match found', onMatch);
+
+        c1.emit('addmatch');
+        c2.emit('addmatch');
+        await new Promise(r => setTimeout(r, 400));
+        assert.equal(matched, false, 'same username must not be matched against itself');
+
+        c1.off('match found', onMatch);
+        c2.off('match found', onMatch);
+
+        // When a distinct user joins, one of the queued sockets pairs with them.
+        c3 = await connect(tokenOther);
+        const found1 = waitFor(c1, 'match found', 5000);
+        const found3 = waitFor(c3, 'match found', 5000);
+        c3.emit('addmatch');
+        const [m1, m3] = await Promise.all([found1, found3]);
+        assert.equal(m1.opponentname, 'otherqueueuser');
+        assert.equal(m3.opponentname, 'selfmatchuser');
+    } finally {
+        c1.disconnect();
+        c2.disconnect();
+        if (c3) c3.disconnect();
+    }
+});
+
+test('socket handshake rejects JWTs signed with non-HS256 algorithms', { timeout: 15000 }, async () => {
+    const jwt = require('jsonwebtoken');
+    const hs384Token = jwt.sign(
+        { username: 'alguser', userId: '12345', playerId: 12345 },
+        process.env.JWT_SECRET,
+        { algorithm: 'HS384', expiresIn: '1h' }
+    );
+
+    await assert.rejects(() => connect(hs384Token), /Invalid token/);
+});
