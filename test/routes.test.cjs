@@ -330,3 +330,14 @@ test('leaderboard returns registered players', async () => {
     const lb = await res.json();
     assert.ok(Array.isArray(lb) && lb.some(u => u.username === 'testuser1'));
 });
+
+test('verifyToken rejects JWTs signed with non-HS256 algorithms', async () => {
+    const jwt = require('jsonwebtoken');
+    const hs384Token = jwt.sign(
+        { username: 'testuser1', userId: '12345', playerId: 12345 },
+        process.env.JWT_SECRET,
+        { algorithm: 'HS384', expiresIn: '1h' }
+    );
+    const res = await get('/api/auth/validate', { Authorization: `Bearer ${hs384Token}` });
+    assert.equal(res.status, 401);
+});

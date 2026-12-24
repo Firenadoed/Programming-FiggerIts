@@ -41,7 +41,7 @@ function verifyToken(req, res, next) {
     }
 
     try {
-        const decoded = jwt.verify(token, JWT_SECRET);
+        const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
 
         // Strict check - prevents garbage tokens from passing
         if (!decoded.username || !decoded.userId) {
